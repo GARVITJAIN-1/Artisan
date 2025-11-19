@@ -73,5 +73,17 @@ service cloud.firestore {
       }
     }
 
+    // Inventory Management
+    match /products/{productId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /materials/{materialId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /orders/{orderId} {
+      allow read, write: if isSignedIn();
+    }
   }
 }

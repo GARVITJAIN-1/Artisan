@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { href: '/', label: 'Stories' },
   { href: '/challenges', label: 'Challenges' },
+  { href: '/inventory', label: 'Inventory' },
 ];
 
 export function MainNav() {

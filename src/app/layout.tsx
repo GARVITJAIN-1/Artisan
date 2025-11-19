@@ -8,6 +8,7 @@ import { ProtectedLayout } from "@/components/protected-layout";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import "./globals.css";
 import { Chatbot } from "@/components/chatbot";
+import { Sidebar } from "@/components/sidebar";
 
 export default function RootLayout({
   children,
@@ -37,7 +38,12 @@ export default function RootLayout({
           <AppStateProvider>
             <FirebaseClientProvider>
               <SessionProvider>
-                <ProtectedLayout>{children}</ProtectedLayout>
+                <div >
+                  {/* <Sidebar /> */}
+                  <main>
+                    <ProtectedLayout>{children}</ProtectedLayout>
+                  </main>
+                </div>
                 <Chatbot /> 
               </SessionProvider>
             </FirebaseClientProvider>

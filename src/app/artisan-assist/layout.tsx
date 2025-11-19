@@ -6,7 +6,7 @@ export default function ArtisanAssistLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col flex-grow">
+        <div className="flex flex-col ">
             {children}
         </div>
     );

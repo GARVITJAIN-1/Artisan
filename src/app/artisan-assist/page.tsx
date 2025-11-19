@@ -26,7 +26,7 @@ export default function ArtisanAssistPage() {
 
   return (
     // Updated page background and padding
-    <div className="flex flex-col flex-grow p-4 h-screen md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50 text-stone-800">
+    <div className="flex flex-col flex-grow p-4 h-screen md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50 text-stone-800 w-full">
       {/* Updated title style */}
       <h1 className="text-5xl font-bold text-stone-900 mb-[8vh]">
         {t("artisanAssistPage.title")}
