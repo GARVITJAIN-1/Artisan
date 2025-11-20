@@ -63,37 +63,136 @@ export async function summarizePricesAction(materials: Material[]) {
   }
 }
 
-export async function getPriceSuggestionAction(product: string, currency: string) {
-    try {
-        const result = await getPriceSuggestion({ product, currency });
-        return { suggestion: result };
-    } catch (error) {
-        console.error(error);
-        return { error: "Failed to suggest a price." };
-    }
+// getPriceSuggestionAction - accepts both old signature and new object payload
+export async function getPriceSuggestionAction(
+  arg1: string | { product: string; currency: string; language?: string; languageLabel?: string; logoUrl?: string },
+  arg2?: string
+) {
+  // Normalize payload
+  let payload: {
+    product: string;
+    currency: string;
+    language?: string;
+    languageLabel?: string;
+    logoUrl?: string;
+  };
+
+  if (typeof arg1 === "object" && arg2 === undefined) {
+    payload = arg1;
+  } else {
+    payload = { product: arg1 as string, currency: (arg2 as string) || "INR" };
+  }
+
+  const { product, currency, language = "en", languageLabel, logoUrl } = payload;
+
+  // DEV default logo path (exists in this chat/dev environment)
+  const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
+  try {
+    const result = await getPriceSuggestion({
+      product,
+      currency,
+      language,
+      languageLabel: languageLabel ?? (language === "hi" ? "Hindi" : language === "kn" ? "Kannada" : "English"),
+      logoUrl: logoUrl ?? DEFAULT_LOGO_PATH,
+    });
+    return { suggestion: result };
+  } catch (error: any) {
+    console.error("getPriceSuggestionAction error:", error);
+    return { error: error?.message ?? "Failed to suggest a price." };
+  }
 }
 
-export async function findPlacesAction(query: string, city: string, mode: 'sell' | 'buy') {
-    try {
-        const result = await findPlaces({ query, city, mode });
-        return { places: result.places };
-    } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-        console.error('Error in findPlacesAction:', error);
-        return { error: `Failed to find places: ${errorMessage}` };
-    }
+
+// findPlacesAction - accepts both old positional signature and new object payload
+export async function findPlacesAction(
+  arg1:
+    | string
+    | {
+        query: string;
+        city: string;
+        mode: "sell" | "buy";
+        language?: string;
+        languageLabel?: string;
+        logoUrl?: string;
+      },
+  arg2?: string,
+  arg3?: "sell" | "buy"
+) {
+  // Normalize payload
+  let payload: {
+    query: string;
+    city: string;
+    mode: "sell" | "buy";
+    language?: string;
+    languageLabel?: string;
+    logoUrl?: string;
+  };
+
+  if (typeof arg1 === "object" && arg2 === undefined && arg3 === undefined) {
+    payload = arg1;
+  } else {
+    // old signature: (query: string, city: string, mode: 'sell'|'buy')
+    payload = { query: arg1 as string, city: arg2 as string, mode: arg3 as "sell" | "buy" };
+  }
+
+  const { query, city, mode, language = "en", languageLabel, logoUrl } = payload;
+
+  // DEV default logo path (exists in this chat/dev environment)
+  const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
+  try {
+    const result = await findPlaces({
+      query,
+      city,
+      mode,
+      language,
+      languageLabel: languageLabel ?? (language === "hi" ? "Hindi" : language === "kn" ? "Kannada" : "English"),
+      logoUrl: logoUrl ?? DEFAULT_LOGO_PATH,
+    });
+    return { places: result.places };
+  } catch (error: any) {
+    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
+    console.error("findPlacesAction error:", error);
+    return { error: `Failed to find places: ${errorMessage}` };
+  }
 }
 
 
-export async function findEventsAction(country: string, state?: string) {
-    try {
-        const result = await findEvents({ country, state });
-        return { events: result.events };
-    } catch (error) {
-        console.error(error);
-        return { error: "Failed to find events." };
-    }
+
+// Updated findEventsAction — forwards language, languageLabel and logoUrl to the server flow
+export async function findEventsAction(payload: {
+  country: string;
+  state?: string;
+  language?: string;
+  languageLabel?: string;
+  logoUrl?: string;
+}) {
+  const { country, state, language = 'en', languageLabel, logoUrl } = payload;
+
+  // Default logo path used during development/testing in this conversation.
+  // NOTE: This path (/mnt/data/...) is only valid inside this ChatGPT environment.
+  // For production, move your logo into /public (e.g. /artisan-logo.png) and update DEFAULT_LOGO_PATH.
+  const DEFAULT_LOGO_PATH = '/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png';
+
+  try {
+    const result = await findEvents({
+      country,
+      state,
+      // pass language fields expected by your ai flow
+      language,
+      languageLabel: languageLabel ?? (language === 'hi' ? 'Hindi' : language === 'kn' ? 'Kannada' : 'English'),
+      logoUrl: logoUrl ?? DEFAULT_LOGO_PATH,
+    });
+
+    // `findEvents` returns the structured result per your flow
+    return { events: result.events };
+  } catch (error: any) {
+    console.error("findEventsAction error:", error);
+    return { error: error?.message ?? "Failed to find events." };
+  }
 }
+
 
 
 

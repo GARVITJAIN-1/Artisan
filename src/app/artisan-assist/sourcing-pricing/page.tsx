@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useTransition, FC, useEffect } from "react";
+import { useState, useTransition, useEffect } from "react";
 import type { Place } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -35,21 +35,31 @@ import {
   Loader2,
   MapPin,
   Search,
-  BadgeDollarSign,
   Store,
   BadgeIndianRupee,
-  BadgeIndianRupeeIcon, // Using Store icon for empty state
 } from "lucide-react";
 import { getPriceSuggestionAction, findPlacesAction } from "@/lib/actions";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator"; // Import Separator
+import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/context/language-context";
 
 const defaultProductToSell = "handmade ceramic mugs";
 const defaultMaterialToBuy = "pottery clay";
 
+/**
+ * DEV NOTE:
+ * The following path was provided during development in this conversation.
+ * This path exists only in the chat/dev environment:
+ * /mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png
+ *
+ * For production, copy your logo into the Next.js /public folder (for example:
+ *   public/artisan-logo.png
+ * ) and change DEFAULT_LOGO_PATH to '/artisan-logo.png'.
+ */
+const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
 export default function SourcingPricingPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { toast } = useToast();
 
   const [isFindingPlaces, startFindingPlaces] = useTransition();
@@ -71,6 +81,14 @@ export default function SourcingPricingPage() {
 
   // State to track if a search has been performed
   const [searchPerformed, setSearchPerformed] = useState(false);
+
+  // Map language code to a readable label for prompts
+  const languageLabelMap: Record<string, string> = {
+    en: "English",
+    hi: "Hindi",
+    kn: "Kannada",
+  };
+  const languageLabel = languageLabelMap[language] || language;
 
   const handleSourcingModeChange = (mode: "sell" | "buy") => {
     setSourcingMode(mode);
@@ -100,33 +118,44 @@ export default function SourcingPricingPage() {
 
       if (sourcingMode === "sell") {
         startSuggestingPrice(async () => {
-          const priceResult = await getPriceSuggestionAction(
-            productToSell,
-            currency
-          );
+          const priceResult = await getPriceSuggestionAction({
+            product: productToSell,
+            currency,
+            language,
+            languageLabel,
+            logoUrl: DEFAULT_LOGO_PATH,
+          });
           console.log("getPriceSuggestionAction result:", priceResult);
-          if (priceResult.error) {
+          if ((priceResult as any).error) {
             toast({
               variant: "destructive",
               title: t("sourcingPricingPage.errorPricing"),
-              description: priceResult.error,
+              description: (priceResult as any).error,
             });
-          } else if (priceResult.suggestion) {
-            setPriceSuggestion(priceResult.suggestion);
+          } else if ((priceResult as any).suggestion) {
+            setPriceSuggestion((priceResult as any).suggestion);
           }
         });
       }
 
-      const placesResult = await findPlacesAction(query, city, sourcingMode);
+      const placesResult = await findPlacesAction({
+        query,
+        city,
+        mode: sourcingMode,
+        language,
+        languageLabel,
+        logoUrl: DEFAULT_LOGO_PATH,
+      });
+
       console.log("findPlacesAction result:", placesResult);
-      if (placesResult.error) {
+      if ((placesResult as any).error) {
         toast({
           variant: "destructive",
           title: t("sourcingPricingPage.errorFindingPlaces"),
-          description: placesResult.error,
+          description: (placesResult as any).error,
         });
-      } else if (placesResult.places) {
-        setPlaces(placesResult.places);
+      } else if ((placesResult as any).places) {
+        setPlaces((placesResult as any).places);
       }
     });
   };
@@ -312,7 +341,7 @@ export default function SourcingPricingPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold text-amber-800 flex item-center">
-                {<BadgeIndianRupee/>} {priceSuggestion.priceRange}
+                  {<BadgeIndianRupee />} {priceSuggestion.priceRange}
                 </p>
               </CardContent>
             </Card>

@@ -1,6 +1,7 @@
-import type { NextConfig } from 'next';
+import type { NextConfig } from "next";
+import withPWA from "next-pwa";
 
-const nextConfig: NextConfig = {
+const baseConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -16,10 +17,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // cast the whole experimental object to 'any'
   experimental: {
     missingSuspenseWithCSRBailout: false,
   } as any,
 };
 
-export default nextConfig;
+// Wrap your config with PWA
+export default withPWA({
+  dest: "public",
+  register: true,
+  skipWaiting: true,
+})(baseConfig);
