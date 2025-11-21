@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { db } from "@/firebase/firestore";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,7 +55,7 @@ async function compressImage(dataUrl: string, fileType?: string): Promise<string
 
 export default function AddProductForm({ onProductAdded }: { onProductAdded: () => void }) {
   const [name, setName] = useState("");
-  const [price, setPrice] = useState(0);
+  const [costToMake, setCostToMake] = useState(0);
   const [quantity, setQuantity] = useState(0);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -89,13 +89,22 @@ export default function AddProductForm({ onProductAdded }: { onProductAdded: () 
     }
 
     try {
-      await addDoc(collection(db, "products"), {
+      const productRef = await addDoc(collection(db, "products"), {
         name,
-        price,
+        costToMake,
         quantity,
         imageBase64: compressedImage, // ⬅ Store image directly in Firestore
         inProgress: 0,
         createdAt: new Date(),
+      });
+
+      await addDoc(collection(db, "inventory_events"), {
+        type: 'add',
+        productId: productRef.id,
+        cost: costToMake,
+        quantity: quantity,
+        timestamp: serverTimestamp(),
+        name: name,
       });
 
       onProductAdded();
@@ -112,12 +121,12 @@ export default function AddProductForm({ onProductAdded }: { onProductAdded: () 
       </div>
 
       <div>
-        <Label htmlFor="price">Price</Label>
+        <Label htmlFor="costToMake">Cost to Make</Label>
         <Input
-          id="price"
+          id="costToMake"
           type="number"
-          value={price}
-          onChange={(e) => setPrice(Number(e.target.value))}
+          value={costToMake}
+          onChange={(e) => setCostToMake(Number(e.target.value))}
           required
         />
       </div>

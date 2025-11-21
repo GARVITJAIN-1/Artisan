@@ -85,5 +85,9 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read, write: if isSignedIn();
     }
+
+    match /inventory_events/{eventId} {
+      allow read, write: if isSignedIn();
+    }
   }
 }

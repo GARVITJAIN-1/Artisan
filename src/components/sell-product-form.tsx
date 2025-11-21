@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { db } from '@/firebase/firestore';
-import { doc, updateDoc, increment } from 'firebase/firestore';
+import { doc, updateDoc, increment, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -14,15 +14,15 @@ interface SellProductFormProps {
   productId: string;
   productName: string;
   currentQuantity: number;
-  price: number;
   onProductSold: () => void;
 }
 
-export default function SellProductForm({ productId, productName, currentQuantity, price, onProductSold }: SellProductFormProps) {
+export default function SellProductForm({ productId, productName, currentQuantity, onProductSold }: SellProductFormProps) {
   const [sellQuantity, setSellQuantity] = useState(1);
+  const [sellingPrice, setSellingPrice] = useState(0);
   const { toast } = useToast();
 
-  const totalAmount = sellQuantity * price;
+  const totalAmount = sellQuantity * sellingPrice;
   const remaining = currentQuantity - sellQuantity;
 
   const handleSell = async () => {
@@ -37,7 +37,27 @@ export default function SellProductForm({ productId, productName, currentQuantit
 
     try {
       const productRef = doc(db, 'products', productId);
+      const productSnap = await getDoc(productRef);
+      const productData = productSnap.data();
+
+      if (!productData) {
+        throw new Error('Product not found!');
+      }
+
+      const costToMake = productData.costToMake || 0;
+      const profit = (sellingPrice - costToMake) * sellQuantity;
+
       await updateDoc(productRef, { quantity: increment(-sellQuantity) });
+
+      await addDoc(collection(db, "inventory_events"), {
+        type: 'sell',
+        productId: productId,
+        sellingPrice: sellingPrice,
+        quantity: sellQuantity,
+        profit: profit,
+        timestamp: serverTimestamp(),
+        name: productName,
+      });
 
       toast({
         title: '🎉 Sale Successful!',
@@ -72,6 +92,17 @@ export default function SellProductForm({ productId, productName, currentQuantit
           onChange={(e) => setSellQuantity(parseInt(e.target.value, 10))}
           min={1}
           max={currentQuantity}
+          className="mt-1"
+        />
+      </div>
+
+      <div>
+        <label className="text-sm font-medium">Selling Price</label>
+        <Input
+          type="number"
+          value={sellingPrice}
+          onChange={(e) => setSellingPrice(Number(e.target.value))}
+          min={0}
           className="mt-1"
         />
       </div>

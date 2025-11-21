@@ -13,13 +13,16 @@ import AddProductForm from './add-product-form';
 import SellProductForm from './sell-product-form';
 import AddMaterialForm from './add-material-form';
 import UseMaterialForm from './use-material-form';
+import IncreaseQuantityForm from './increase-quantity-form';
+import IncreaseMaterialQuantityForm from './increase-material-quantity-form';
+import AccountsTab from './accounts-tab';
 
 interface Product {
   id: string;
   name: string;
   quantity: number;
   inProgress: number;
-  price: number;
+  costToMake: number;
   imageBase64: string;
 }
 
@@ -38,6 +41,8 @@ export default function InventoryDashboard() {
   const [isSellProductOpen, setIsSellProductOpen] = useState(false);
   const [isAddMaterialOpen, setIsAddMaterialOpen] = useState(false);
   const [isUseMaterialOpen, setIsUseMaterialOpen] = useState(false);
+  const [isIncreaseQuantityOpen, setIsIncreaseQuantityOpen] = useState(false);
+  const [isIncreaseMaterialQuantityOpen, setIsIncreaseMaterialQuantityOpen] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
@@ -80,6 +85,11 @@ export default function InventoryDashboard() {
     fetchProducts();
   };
 
+  const handleQuantityIncreased = () => {
+    setIsIncreaseQuantityOpen(false);
+    fetchProducts();
+  };
+
   const handleMaterialAdded = () => {
     setIsAddMaterialOpen(false);
     fetchMaterials();
@@ -87,6 +97,11 @@ export default function InventoryDashboard() {
 
   const handleMaterialUsed = () => {
     setIsUseMaterialOpen(false);
+    fetchMaterials();
+  };
+
+  const handleMaterialQuantityIncreased = () => {
+    setIsIncreaseMaterialQuantityOpen(false);
     fetchMaterials();
   };
 
@@ -104,9 +119,10 @@ export default function InventoryDashboard() {
 
   return (
     <Tabs defaultValue="products" className="w-full">
-      <TabsList className="grid grid-cols-2 w-full">
+      <TabsList className="grid grid-cols-3 w-full">
         <TabsTrigger value="products">Products</TabsTrigger>
         <TabsTrigger value="materials">Raw Materials</TabsTrigger>
+        <TabsTrigger value="accounts">Accounts</TabsTrigger>
       </TabsList>
 
       {/* PRODUCTS TAB */}
@@ -131,7 +147,7 @@ export default function InventoryDashboard() {
                   <Image src={product.imageBase64} alt={product.name} fill className="object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   <div className="absolute bottom-2 right-2 bg-white text-black px-3 py-1 rounded-full text-xs font-semibold shadow">
-                    {product.price} Rs.
+                    Cost: {product.costToMake} Rs.
                   </div>
                 </div>
 
@@ -152,13 +168,23 @@ export default function InventoryDashboard() {
                   </div>
                 </CardContent>
 
-                <CardFooter className="flex justify-between">
-                  <Button variant="destructive" className="w-[48%]" onClick={() => handleDeleteProduct(product.id)}>
+                <CardFooter className="grid grid-cols-3 gap-2">
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleDeleteProduct(product.id)}
+                  >
                     Delete
                   </Button>
-
                   <Button
-                    className="w-[48%]"
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedProduct(product);
+                      setIsIncreaseQuantityOpen(true);
+                    }}
+                  >
+                    Add Stock
+                  </Button>
+                  <Button
                     onClick={() => {
                       setSelectedProduct(product);
                       setIsSellProductOpen(true);
@@ -181,9 +207,25 @@ export default function InventoryDashboard() {
               {selectedProduct && (
                 <SellProductForm
                   productId={selectedProduct.id}
+                  productName={selectedProduct.name}
                   currentQuantity={selectedProduct.quantity}
-                  price={selectedProduct.price}
                   onProductSold={handleProductSold}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+
+          {/* Increase Quantity Dialog */}
+          <Dialog open={isIncreaseQuantityOpen} onOpenChange={setIsIncreaseQuantityOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Stock to {selectedProduct?.name}</DialogTitle>
+              </DialogHeader>
+
+              {selectedProduct && (
+                <IncreaseQuantityForm
+                  productId={selectedProduct.id}
+                  onQuantityIncreased={handleQuantityIncreased}
                 />
               )}
             </DialogContent>
@@ -193,78 +235,108 @@ export default function InventoryDashboard() {
 
       {/* MATERIALS TAB */}
       <TabsContent value="materials">
-  <div className="border p-4 rounded-lg">
-    <div className="flex justify-between items-center mb-4">
-      <h2 className="text-xl font-bold">Raw Materials</h2>
+        <div className="border p-4 rounded-lg">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold">Raw Materials</h2>
 
-      <Dialog open={isAddMaterialOpen} onOpenChange={setIsAddMaterialOpen}>
-        <DialogTrigger asChild>
-          <Button>Add Material</Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Raw Material</DialogTitle>
-          </DialogHeader>
-          <AddMaterialForm onMaterialAdded={handleMaterialAdded} />
-        </DialogContent>
-      </Dialog>
-    </div>
-
-    {/* Material List */}
-    <ul className="space-y-3">
-      {materials.map((material) => (
-        <li
-          key={material.id}
-          className="p-4 border rounded-lg flex justify-between items-center"
-        >
-          <div>
-            <p className="font-semibold text-lg">{material.name}</p>
-            <p className="text-sm text-muted-foreground">
-              Quantity: {material.quantity}
-            </p>
+            <Dialog open={isAddMaterialOpen} onOpenChange={setIsAddMaterialOpen}>
+              <DialogTrigger asChild>
+                <Button>Add Material</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Raw Material</DialogTitle>
+                </DialogHeader>
+                <AddMaterialForm onMaterialAdded={handleMaterialAdded} />
+              </DialogContent>
+            </Dialog>
           </div>
 
-          {/* Buttons */}
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSelectedMaterial(material);
-                setIsUseMaterialOpen(true);
-              }}
-            >
-              Use
-            </Button>
+          {/* Material List */}
+          <ul className="space-y-3">
+            {materials.map((material) => (
+              <li
+                key={material.id}
+                className="p-4 border rounded-lg flex justify-between items-center"
+              >
+                <div>
+                  <p className="font-semibold text-lg">{material.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Quantity: {material.quantity}
+                  </p>
+                </div>
 
-            <Button
-              variant="destructive"
-              onClick={() => handleDeleteMaterial(material.id)}
-            >
-              Delete
-            </Button>
-          </div>
-        </li>
-      ))}
-    </ul>
+                {/* Buttons */}
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedMaterial(material);
+                      setIsIncreaseMaterialQuantityOpen(true);
+                    }}
+                  >
+                    Add Stock
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedMaterial(material);
+                      setIsUseMaterialOpen(true);
+                    }}
+                  >
+                    Use
+                  </Button>
 
-    {/* Use Material Dialog */}
-    <Dialog open={isUseMaterialOpen} onOpenChange={setIsUseMaterialOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Use {selectedMaterial?.name}</DialogTitle>
-        </DialogHeader>
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleDeleteMaterial(material.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-        {selectedMaterial && (
-          <UseMaterialForm
-            materialId={selectedMaterial.id}
-            currentQuantity={selectedMaterial.quantity}
-            onMaterialUsed={handleMaterialUsed}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  </div>
-</TabsContent>
+          {/* Use Material Dialog */}
+          <Dialog open={isUseMaterialOpen} onOpenChange={setIsUseMaterialOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Use {selectedMaterial?.name}</DialogTitle>
+              </DialogHeader>
+
+              {selectedMaterial && (
+                <UseMaterialForm
+                  materialId={selectedMaterial.id}
+                  currentQuantity={selectedMaterial.quantity}
+                  onMaterialUsed={handleMaterialUsed}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+
+          {/* Increase Material Quantity Dialog */}
+          <Dialog open={isIncreaseMaterialQuantityOpen} onOpenChange={setIsIncreaseMaterialQuantityOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Stock to {selectedMaterial?.name}</DialogTitle>
+              </DialogHeader>
+
+              {selectedMaterial && (
+                <IncreaseMaterialQuantityForm
+                  materialId={selectedMaterial.id}
+                  onQuantityIncreased={handleMaterialQuantityIncreased}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
+        </div>
+      </TabsContent>
+
+      {/* ACCOUNTS TAB */}
+      <TabsContent value="accounts">
+        <AccountsTab />
+      </TabsContent>
 
     </Tabs>
   );
