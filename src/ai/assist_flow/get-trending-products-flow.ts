@@ -2,53 +2,97 @@
 
 /**
  * @fileOverview Finds currently trending products in the artisan and handmade market.
+ * LOCALIZED OUTPUT: Respond in English / Hindi / Kannada based on input.
  *
  * - getTrendingProducts - A function that returns a list of trending products.
- * - GetTrendingProductsOutput - The return type for the getTrendingProducts function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
+const GetTrendingProductsInputSchema = z.object({
+  language: z.string().optional().describe("Language code: en, hi, kn."),
+  languageLabel: z.string().optional().describe("Human name of the language."),
+  logoUrl: z.string().optional(),
+});
+
+export type GetTrendingProductsInput = z.infer<typeof GetTrendingProductsInputSchema>;
+
 const GetTrendingProductsOutputSchema = z.object({
   products: z.array(
     z.object({
       name: z.string().describe("The name of the trending product."),
-      description: z.string().describe("A brief (1-sentence) explanation of why this product is currently trending."),
-      googleSearchQuery: z.string().describe("A concise Google search query that will return inspirational images for this product."),
+      description: z.string().describe("A brief (1-sentence) explanation of why this product is trending."),
+      googleSearchQuery: z.string().describe("A concise Google search query for inspiration."),
     })
   ).describe("A list of 5 currently trending handmade or artisan products."),
 });
 export type GetTrendingProductsOutput = z.infer<typeof GetTrendingProductsOutputSchema>;
 
-export async function getTrendingProducts(): Promise<GetTrendingProductsOutput> {
-  return getTrendingProductsFlow();
+export async function getTrendingProducts(input: GetTrendingProductsInput): Promise<GetTrendingProductsOutput> {
+  return getTrendingProductsFlow(input);
 }
 
+// DEV ONLY — local logo from chat environment
+const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
 const prompt = ai.definePrompt({
-  name: 'getTrendingProductsPrompt',
+  name: "getTrendingProductsPrompt",
+  input: { schema: GetTrendingProductsInputSchema },
   output: { schema: GetTrendingProductsOutputSchema },
-  prompt: `You are a market trend analyst specializing in the handmade and artisan goods sector.
+  prompt: `
+You are a market trend analyst specializing in artisan handmade goods.
 
-Your task is to identify 5 products that are currently trending. For each product, provide:
-1.  Its name.
-2.  A concise, one-sentence explanation for its popularity (e.g., "Custom Pet Portraits - Driven by the 'pet humanization' trend and social media sharing.").
-3.  A concise Google search query that will return inspirational images for this product. For example, if the product is "chunky knit blankets", a good query would be "chunky knit throw blanket home decor".
+{{#if languageLabel}}
+IMPORTANT: Respond **ONLY** in {{languageLabel}} ({{language}}).
+If no language is provided, default to English.
+{{/if}}
 
-Scan for popular items on platforms like Etsy, Pinterest, Instagram, and craft market reports. Focus on what's popular right now.
-`,
+Preserve placeholders like {productName}, {city}, {year} exactly.
+
+If logo or brand context provided, use this for consistency: {{logoUrl}}
+
+Provide 5 currently trending artisan products.
+For each product provide:
+1. Name (short)
+2. One-sentence reason for trending
+3. Google image search query (in the same language)
+
+Return JSON: { "products": [ { name, description, googleSearchQuery }, ... ] }
+`
 });
 
 const getTrendingProductsFlow = ai.defineFlow(
   {
-    name: 'getTrendingProductsFlow',
+    name: "getTrendingProductsFlow",
+    inputSchema: GetTrendingProductsInputSchema,
     outputSchema: GetTrendingProductsOutputSchema,
   },
-  async () => {
-    const { output } = await prompt();
+  async (input) => {
+    const language = (input as any).language || "en";
+
+    const languageLabelMap: any = {
+      en: "English",
+      hi: "Hindi",
+      kn: "Kannada",
+    };
+
+    const languageLabel =
+      input.languageLabel || languageLabelMap[language] || "English";
+
+    const logoUrl = (input.logoUrl || DEFAULT_LOGO_PATH);
+
+    const { output } = await prompt({
+      ...input,
+      language,
+      languageLabel,
+      logoUrl,
+    });
+
     if (!output || !output.products) {
       throw new Error("Failed to generate trending products.");
     }
+
     return output;
   }
 );

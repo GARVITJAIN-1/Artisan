@@ -33,7 +33,7 @@ import { useLanguage } from "@/context/language-context";
 
 export default function InspirationCornerPage() {
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage(); // <-- read language here
 
   const [isGeneratingIdeas, startGeneratingIdeas] = useTransition();
   const [isFetchingTrends, startFetchingTrends] = useTransition();
@@ -48,6 +48,19 @@ export default function InspirationCornerPage() {
 
   // cache: query -> array of image objects [{link, contextLink, title}, ...]
   const [imageCache, setImageCache] = useState<Record<string, any[]>>({});
+
+  // DEV default logo path (from this chat/dev environment).
+  // Replace with '/artisan-logo.png' after copying the file into your project's public/ folder.
+  const DEFAULT_LOGO_PATH =
+    "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
+  // map language code -> friendly label for prompts
+  const languageLabelMap: Record<string, string> = {
+    en: "English",
+    hi: "Hindi",
+    kn: "Kannada",
+  };
+  const languageLabel = languageLabelMap[language] || language;
 
   // Fetch images from our server endpoint (Google CSE)
   const fetchImagesForQuery = async (query: string, num = 1) => {
@@ -80,23 +93,30 @@ export default function InspirationCornerPage() {
     }
     setEnhancementIdeas([]);
     startGeneratingIdeas(async () => {
-      const result = await getEnhancementIdeasAction(productName, "");
-      if (result.error) {
+      // Pass language + label + logoUrl so the server flow returns localized output
+      const result = await getEnhancementIdeasAction(
+        productName,
+        "",
+        language,        // <-- language passed
+        languageLabel,   // <-- human label
+        DEFAULT_LOGO_PATH // <-- logo url passed
+      );
+
+      if ((result as any).error) {
         toast({
           variant: "destructive",
           title: "Error",
-          description: result.error,
+          description: (result as any).error,
         });
         return;
       }
-      if (result.ideas) {
+      if ((result as any).ideas) {
         // for each idea, fetch top 3 images via Google API
         const ideasWithImages = await Promise.all(
-          result.ideas.map(async (idea: EnhancementIdea) => {
+          (result.ideas as EnhancementIdea[]).map(async (idea: EnhancementIdea) => {
             // Prefer searching by productName + idea query to get more relevant images
-            const query = `${productName} ${
-              idea.googleSearchQuery || ""
-            }`.trim();
+            // idea.googleSearchQuery will already be in the selected language (since we asked the model)
+            const query = `${productName} ${idea.googleSearchQuery || ""}`.trim();
             const imgs = await fetchImagesForQuery(query, 3);
             return { ...idea, imageResults: imgs };
           })
@@ -110,21 +130,21 @@ export default function InspirationCornerPage() {
   const handleFetchTrends = () => {
     setTrendingProducts([]);
     startFetchingTrends(async () => {
-      const result = await getTrendingProductsAction();
-      if (result.error) {
+      // pass language so trending product descriptions & queries are localized
+      const result = await getTrendingProductsAction(language, languageLabel, DEFAULT_LOGO_PATH);
+      if ((result as any).error) {
         toast({
           variant: "destructive",
           title: t("inspirationCornerPage.errorFetchingTrends"),
-          description: result.error,
+          description: (result as any).error,
         });
         return;
       }
-      if (result.products) {
+      if ((result as any).products) {
         const productsWithImages = await Promise.all(
-          result.products.map(async (product: TrendingProduct) => {
-            const query = `${product.name} ${
-              product.googleSearchQuery || ""
-            }`.trim();
+          (result.products as TrendingProduct[]).map(async (product: TrendingProduct) => {
+            // product.googleSearchQuery is expected to be in selected language
+            const query = `${product.name} ${product.googleSearchQuery || ""}`.trim();
             const imgs = await fetchImagesForQuery(query, 3);
             return { ...product, imageResults: imgs };
           })
@@ -138,7 +158,7 @@ export default function InspirationCornerPage() {
     handleFetchTrends();
     handleGetEnhancementIdeas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [language]); // <-- re-run when language changes so content refreshes
 
   return (
     // Page inherits background, just add padding

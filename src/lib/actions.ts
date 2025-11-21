@@ -196,27 +196,78 @@ export async function findEventsAction(payload: {
 
 
 
-export async function getEnhancementIdeasAction(productName: string, productDescription: string) {
-    try {
-      const result = await getEnhancementIdeas({productName, productDescription});
-      return { ideas: result.ideas };
-    } catch (error) {
-      console.error(error);
-      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-      return { error: `Failed to generate enhancement ideas: ${errorMessage}` };
-    }
+export async function getEnhancementIdeasAction(
+  productName: string,
+  productDescription: string,
+  language: string = "en",
+  languageLabel?: string,
+  logoUrl?: string
+) {
+  try {
+    // Default language label mapping
+    const languageLabelMap: Record<string, string> = {
+      en: "English",
+      hi: "Hindi",
+      kn: "Kannada",
+    };
+
+    const finalLanguageLabel =
+      languageLabel || languageLabelMap[language] || "English";
+
+    // Default logo path (DEV ENVIRONMENT ONLY)
+    const DEFAULT_LOGO_PATH =
+      "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png"; 
+    // Replace with '/artisan-logo.png' in production
+
+    const result = await getEnhancementIdeas({
+      productName,
+      productDescription,
+      language,
+      languageLabel: finalLanguageLabel,
+      logoUrl: logoUrl || DEFAULT_LOGO_PATH,
+    });
+
+    return { ideas: result.ideas };
+  } catch (error) {
+    console.error(error);
+    const errorMessage =
+      error instanceof Error ? error.message : "An unknown error occurred";
+    return {
+      error: `Failed to generate enhancement ideas: ${errorMessage}`,
+    };
+  }
 }
 
-export async function getTrendingProductsAction() {
-    try {
-        const result = await getTrendingProducts();
-        return { products: result.products };
-    } catch (error) {
-        console.error(error);
-        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
-        return { error: `Failed to fetch trending products: ${errorMessage}` };
-    }
+
+export async function getTrendingProductsAction(
+  language: string = "en",
+  languageLabel?: string,
+  logoUrl?: string
+) {
+  try {
+    const languageLabelMap: Record<string, string> = {
+      en: "English",
+      hi: "Hindi",
+      kn: "Kannada",
+    };
+
+    // DEV default logo path from this chat session (replace with '/artisan-logo.png' in production)
+    const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
+    const result = await getTrendingProducts({
+      language,
+      languageLabel: languageLabel ?? languageLabelMap[language] ?? "English",
+      logoUrl: logoUrl ?? DEFAULT_LOGO_PATH,
+    });
+
+    return { products: result.products };
+  } catch (error: any) {
+    console.error("getTrendingProductsAction error:", error);
+    const errorMessage = error instanceof Error ? error.message : "An unknown error occurred";
+    return { error: `Failed to fetch trending products: ${errorMessage}` };
+  }
 }
+
 
 
 // Helper to generate a more unique ID
