@@ -329,31 +329,39 @@ export default function InspirationCornerPage() {
       )}
 
       {/* AR Card */}
-      <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
-        <CardHeader>
-          <CardTitle className="text-stone-900">{t("inspirationCornerPage.arVisualization")}</CardTitle>
-          <CardDescription className="text-stone-600">
-            {t("inspirationCornerPage.arVisualizationDesc")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* ## Updated Button Style ## */}
-          <Button
-            onClick={() =>
-              toast({
-                title: t("inspirationCornerPage.errorFeatureNotAvailable"),
-                description: t(
-                  "inspirationCornerPage.errorFeatureNotAvailableDesc"
-                ),
-              })
-            }
-            className="bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all"
-          >
-            <Camera className="mr-2 h-4 w-4" />
-            {t("inspirationCornerPage.launchArViewer")}
-          </Button>
-        </CardContent>
-      </Card>
+      <Card className="bg-white/70 backdrop-blur-lg border">
+  <CardHeader>
+    <CardTitle>{t("inspirationCornerPage.arVisualization")}</CardTitle>
+    <CardDescription>
+      {t("inspirationCornerPage.arVisualizationDesc")}
+    </CardDescription>
+  </CardHeader>
+
+ <CardContent>
+  <model-viewer
+    src="/models/mug.glb"
+    alt="3D Mug Model"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    style={{ width: "100%", height: "400px" }}
+  >
+  </model-viewer>
+
+  <Button
+    onClick={() => {
+      const el = document.querySelector("model-viewer");
+      if (el) (el as any).activateAR();
+    }}
+    className="mt-4 bg-amber-600 text-white hover:bg-amber-700"
+  >
+    {t("inspirationCornerPage.launchArViewer")}
+  </Button>
+</CardContent>
+</Card>
+
 
       {/* Trending Products Card */}
       <Card className="flex flex-col flex-grow bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
