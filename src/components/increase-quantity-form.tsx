@@ -56,3 +56,9 @@ export default function IncreaseQuantityForm({ productId, onQuantityIncreased }:
     </div>
   );
 }
+
+export async function submitDirectIncreaseProduct(productId: string, quantity: number) {
+  if (!productId || !quantity || quantity <= 0) throw new Error("Invalid args");
+  const productRef = doc(db, 'products', productId);
+  await updateDoc(productRef, { quantity: increment(quantity) });
+}

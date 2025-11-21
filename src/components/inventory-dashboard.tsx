@@ -15,7 +15,13 @@ import AddMaterialForm from './add-material-form';
 import UseMaterialForm from './use-material-form';
 import IncreaseQuantityForm from './increase-quantity-form';
 import IncreaseMaterialQuantityForm from './increase-material-quantity-form';
+import { submitDirectSellProduct } from './sell-product-form';
+import { submitDirectIncreaseProduct } from './increase-quantity-form';
+import { submitDirectIncreaseMaterial } from './increase-material-quantity-form';
+import { submitDirectUseMaterial } from './use-material-form';
 import AccountsTab from './accounts-tab';
+import { VoiceCommandButton } from './voice-command-button'; // Import the new component
+import { useToast } from '@/hooks/use-toast';
 
 interface Product {
   id: string;
@@ -46,6 +52,10 @@ export default function InventoryDashboard() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
+
+  const [voiceStatus, setVoiceStatus] = useState<null | "listening" | "analyzing" | "error" | "success">(null);
+
+  const { toast } = useToast();
 
   const fetchProducts = async () => {
     const snap = await getDocs(collection(db, 'products'));
@@ -114,6 +124,232 @@ export default function InventoryDashboard() {
     }
   };
   
+  const handleVoiceCommand = async (rawCommand: string) => {
+    try {
+      setVoiceStatus("analyzing");
+  
+      const command = rawCommand.trim().toLowerCase();
+      console.log("Voice command:", command);
+  
+      // --- Helpers ---
+      const extractFirstNumber = (text: string): number | null => {
+        const m = text.match(/(\d+(\.\d+)?)/);
+        return m ? Math.floor(Number(m[1])) : null;
+      };
+  
+      const extractPrice = (text: string): number | null => {
+        const m = text.match(/(?:for|at|rs|rupees|₹)?\s*(\d+(\.\d+)?)(?:\s*(?:rs|rupees|₹))?/);
+        if (!m) return null;
+        const allNums = [...text.matchAll(/(\d+(\.\d+)?)/g)].map(x => x[0]);
+        if (allNums.length === 0) return null;
+        const nums = allNums.map(n => Number(n));
+        return Math.floor(Math.max(...nums));
+      };
+  
+      const normalize = (s: string) => s.replace(/[^a-z0-9\s]/g, '').trim();
+  
+      const findBestProduct = (text: string) => {
+        const t = normalize(text);
+        let best: Product | null = null;
+        let bestScore = 0;
+        for (const p of products) {
+          const name = normalize(p.name);
+          if (t.includes(name)) return p;
+          const tokens = name.split(/\s+/);
+          let score = 0;
+          for (const tok of tokens) if (t.includes(tok)) score += tok.length;
+          if (name.startsWith(t) || t.startsWith(name)) score += 5;
+          if (score > bestScore) { bestScore = score; best = p; }
+        }
+        return bestScore > 0 ? best : null;
+      };
+  
+      const findBestMaterial = (text: string) => {
+        const t = normalize(text);
+        let best: Material | null = null;
+        let bestScore = 0;
+        for (const m of materials) {
+          const name = normalize(m.name);
+          if (t.includes(name)) return m;
+          const tokens = name.split(/\s+/);
+          let score = 0;
+          for (const tok of tokens) if (t.includes(tok)) score += tok.length;
+          if (name.startsWith(t) || t.startsWith(name)) score += 5;
+          if (score > bestScore) { bestScore = score; best = m; }
+        }
+        return bestScore > 0 ? best : null;
+      };
+  
+      // --- Parsing ---
+      const qty = extractFirstNumber(command);
+      const price = extractPrice(command);
+  
+      const isSell = /\bsell\b/.test(command);
+      const isIncrease = /\b(increase|add|restock|receive|stock up|add stock)\b/.test(command);
+      const isUse = /\b(use|consume|spent|deduct)\b/.test(command);
+  
+      const product = findBestProduct(command);
+      const material = findBestMaterial(command);
+  
+      // -------------------------
+      //       SELL PRODUCT
+      // -------------------------
+      if (isSell) {
+        if (!product) {
+          setVoiceStatus("error");
+          toast({
+            title: "Product Not Found",
+            description: "I could not find that product.",
+            variant: "destructive",
+          });
+          return;
+        }
+  
+        if (qty && price) {
+          await submitDirectSellProduct(product.id, product.name, qty, price);
+          await fetchProducts();
+  
+          setVoiceStatus("success");
+          toast({
+            title: "Sale Recorded",
+            description: `Sold ${qty} × ${product.name} @ Rs.${price}.`,
+          });
+          return;
+        }
+  
+        setSelectedProduct(product);
+        setIsSellProductOpen(true);
+  
+        setVoiceStatus("success");
+        toast({
+          title: "Sell Product",
+          description: `Fill in details for ${product.name}.`,
+        });
+        return;
+      }
+  
+      // -------------------------
+      //  INCREASE PRODUCT / MATERIAL
+      // -------------------------
+      if (isIncrease) {
+  
+        if (product) {
+          if (qty) {
+            await submitDirectIncreaseProduct(product.id, qty);
+            await fetchProducts();
+            setVoiceStatus("success");
+            toast({
+              title: "Stock Added",
+              description: `${qty} units added to ${product.name}.`,
+            });
+            return;
+          }
+  
+          setSelectedProduct(product);
+          setIsIncreaseQuantityOpen(true);
+  
+          setVoiceStatus("success");
+          toast({
+            title: "Add Stock",
+            description: `Enter quantity to add for ${product.name}.`,
+          });
+          return;
+        }
+  
+        if (material) {
+          if (qty) {
+            await submitDirectIncreaseMaterial(material.id, qty);
+            await fetchMaterials();
+  
+            setVoiceStatus("success");
+            toast({
+              title: "Material Increased",
+              description: `${qty} units added to ${material.name}.`,
+            });
+            return;
+          }
+  
+          setSelectedMaterial(material);
+          setIsIncreaseMaterialQuantityOpen(true);
+  
+          setVoiceStatus("success");
+          toast({
+            title: "Add Material Stock",
+            description: `Enter quantity to add.`,
+          });
+          return;
+        }
+  
+        setVoiceStatus("error");
+        toast({
+          title: "Not Found",
+          description: "I couldn't identify the product/material.",
+          variant: "destructive",
+        });
+        return;
+      }
+  
+      // -------------------------
+      //       USE MATERIAL
+      // -------------------------
+      if (isUse) {
+        if (!material) {
+          setVoiceStatus("error");
+          toast({
+            title: "Material Not Found",
+            description: "I couldn't match your command to any material.",
+            variant: "destructive",
+          });
+          return;
+        }
+  
+        if (qty) {
+          await submitDirectUseMaterial(material.id, qty);
+          await fetchMaterials();
+  
+          setVoiceStatus("success");
+          toast({
+            title: "Material Used",
+            description: `${qty} units of ${material.name} deducted.`,
+          });
+          return;
+        }
+  
+        setSelectedMaterial(material);
+        setIsUseMaterialOpen(true);
+  
+        setVoiceStatus("success");
+        toast({
+          title: "Use Material",
+          description: `Enter quantity to use for ${material.name}.`,
+        });
+        return;
+      }
+  
+      // -------------------------
+      //   NO MATCH / CONFUSING COMMAND
+      // -------------------------
+      setVoiceStatus("error");
+      toast({
+        title: "Command Not Understood",
+        description: "Try: 'sell 2 candles for 40' or 'increase wooden comb by 7'.",
+        variant: "destructive",
+      });
+  
+    } catch (err) {
+      console.error("Voice handling error:", err);
+  
+      setVoiceStatus("error");
+      toast({
+        title: "Error",
+        description: "Something went wrong while processing your command.",
+        variant: "destructive",
+      });
+    } finally {
+      setTimeout(() => setVoiceStatus(null), 1500);
+    }
+  };
+  
 
   if (loading) return <div>Loading...</div>;
 
@@ -129,7 +365,15 @@ export default function InventoryDashboard() {
       <TabsContent value="products">
         <div className="border p-4 rounded-lg">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold">Products</h2>
+            <div className='flex items-center'>
+                <h2 className="text-xl font-bold">Products</h2>
+                <VoiceCommandButton
+                  onCommand={handleVoiceCommand}
+                  onStart={() => setVoiceStatus("listening")}
+                  onEnd={() => setVoiceStatus("analyzing")}
+                />
+
+            </div>
 
             <Dialog open={isAddProductOpen} onOpenChange={setIsAddProductOpen}>
               <DialogTrigger asChild><Button>Add Product</Button></DialogTrigger>
@@ -237,7 +481,15 @@ export default function InventoryDashboard() {
       <TabsContent value="materials">
         <div className="border p-4 rounded-lg">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold">Raw Materials</h2>
+            <div className='flex items-center'>
+                <h2 className="text-xl font-bold">Raw Materials</h2>
+                <VoiceCommandButton
+                  onCommand={handleVoiceCommand}
+                  onStart={() => setVoiceStatus("listening")}
+                  onEnd={() => setVoiceStatus("analyzing")}
+                />
+
+            </div>
 
             <Dialog open={isAddMaterialOpen} onOpenChange={setIsAddMaterialOpen}>
               <DialogTrigger asChild>
@@ -338,6 +590,25 @@ export default function InventoryDashboard() {
         <AccountsTab />
       </TabsContent>
 
+      {voiceStatus && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50">
+          <div className={`
+            px-4 py-2 rounded-lg shadow text-white text-sm font-medium
+            ${voiceStatus === "listening" ? "bg-blue-500" : ""}
+            ${voiceStatus === "analyzing" ? "bg-purple-600" : ""}
+            ${voiceStatus === "success" ? "bg-green-600" : ""}
+            ${voiceStatus === "error" ? "bg-red-600" : ""}
+          `}>
+            {voiceStatus === "listening" && "🎤 Listening…"}
+            {voiceStatus === "analyzing" && "🔍 Analyzing your command…"}
+            {voiceStatus === "success" && "✅ Command completed!"}
+            {voiceStatus === "error" && "❌ Could not understand command!"}
+          </div>
+        </div>
+      )}
+
+
     </Tabs>
+    
   );
 }

@@ -56,3 +56,10 @@ export default function IncreaseMaterialQuantityForm({ materialId, onQuantityInc
     </div>
   );
 }
+
+// Allows voice command to increase material stock directly
+export async function submitDirectIncreaseMaterial(materialId: string, quantity: number) {
+  if (!materialId || !quantity || quantity <= 0) throw new Error("Invalid args");
+  const materialRef = doc(db, 'materials', materialId);
+  await updateDoc(materialRef, { quantity: increment(quantity) });
+}

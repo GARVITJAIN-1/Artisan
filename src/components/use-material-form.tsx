@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { db } from '@/firebase/firestore';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -123,4 +123,18 @@ export default function UseMaterialForm({
       </Button>
     </form>
   );
+}
+
+// Allows voice command to use (deduct) material directly
+export async function submitDirectUseMaterial(materialId: string, quantity: number) {
+  if (!materialId || !quantity || quantity <= 0) throw new Error("Invalid args");
+
+  const ref = doc(db, 'materials', materialId);
+  const snap = await getDoc(ref);
+  const data = snap.data();
+  if (!data) throw new Error("Material not found");
+
+  const current = (data.quantity ?? 0);
+  const remaining = Math.max(current - quantity, 0);
+  await updateDoc(ref, { quantity: remaining });
 }

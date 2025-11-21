@@ -144,3 +144,29 @@ export default function SellProductForm({ productId, productName, currentQuantit
     </div>
   );
 }
+
+// Allows voice command to sell directly
+export async function submitDirectSellProduct(productId: string, productName: string, sellQuantity: number, sellingPrice: number) {
+  if (!productId || !sellQuantity || sellQuantity <= 0) throw new Error("Invalid args");
+  const productRef = doc(db, 'products', productId);
+  const snap = await getDoc(productRef);
+  const data = snap.data();
+  if (!data) throw new Error("Product not found");
+
+  const costToMake = data.costToMake || 0;
+  const profit = (sellingPrice ?? 0 - costToMake) * sellQuantity;
+
+  // decrement quantity
+  await updateDoc(productRef, { quantity: increment(-sellQuantity) });
+
+  // add event log
+  await addDoc(collection(db, "inventory_events"), {
+    type: "sell",
+    productId,
+    name: productName,
+    quantity: sellQuantity,
+    sellingPrice: sellingPrice ?? 0,
+    profit,
+    timestamp: serverTimestamp()
+  });
+}
