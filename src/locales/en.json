@@ -320,5 +320,15 @@
         "findNationalEventsButton": "Find National Events",
         "noNationalEvents": "No upcoming national events found. Try a different country.",
         "error": "Error"
-    }
+    },
+    "sidebar": {
+    "marketInsights": "Market Insights",
+    "challenges": "Challenges",
+    "inspirationCorner": "Inspiration Corner",
+    "inventory": "Inventory",
+    "postCreator": "Post Creator",
+    "governmentSchemes": "Government Schemes",
+    "todo": "Todo",
+    "artisanConnect": "Artisan Connect"
+  }
 }

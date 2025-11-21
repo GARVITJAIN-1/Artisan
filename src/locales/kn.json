@@ -329,5 +329,15 @@
     "findNationalEventsButton": "ರಾಷ್ಟ್ರೀಯ ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ಹುಡುಕಿ",
     "noNationalEvents": "ರಾಷ್ಟ್ರೀಯ ಕಾರ್ಯಕ್ರಮಗಳು ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ದೇಶ ಪ್ರಯತ್ನಿಸಿ.",
     "error": "ದೋಷ"
+  },
+  "sidebar": {
+    "marketInsights": "ಮಾರುಕಟ್ಟೆ ಒಳನೋಟಗಳು",
+    "challenges": "ಸವಾಲುಗಳು",
+    "inspirationCorner": "ಪ್ರೇರಣೆ ಕಾರ್ನರ್",
+    "inventory": "ಇನ್‌ವೆಂಟರಿ",
+    "postCreator": "ಪೋಸ್ಟ್ ಕ್ರಿಯೇಟರ್",
+    "governmentSchemes": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
+    "todo": "ಟುಡೂ",
+    "artisanConnect": "ಕಾರಿಗರ ಸಂಪರ್ಕ"
   }
 }

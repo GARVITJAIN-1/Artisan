@@ -320,5 +320,15 @@
         "findNationalEventsButton": "राष्ट्रीय कार्यक्रम खोजें",
         "noNationalEvents": "कोई आगामी राष्ट्रीय कार्यक्रम नहीं मिला। एक अलग देश का प्रयास करें।",
         "error": "त्रुटि"
-    }
+    },
+    "sidebar": {
+    "marketInsights": "बाज़ार जानकारी",
+    "challenges": "चुनौतियाँ",
+    "inspirationCorner": "प्रेरणा कोना",
+    "inventory": "इन्वेंटरी",
+    "postCreator": "पोस्ट क्रिएटर",
+    "governmentSchemes": "सरकारी योजनाएँ",
+    "todo": "टूडू",
+    "artisanConnect": "आर्टिजन कनेक्ट"
+  }
 }
