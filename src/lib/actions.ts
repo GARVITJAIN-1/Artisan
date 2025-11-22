@@ -1,4 +1,7 @@
 'use server';
+// add these near other imports at the top of the file
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/firebase/firestore"; // adjust path to the file that exports your Firestore `db`
 
 import { identifyMaterialsFromPhoto } from "@/ai/assist_flow/identify-materials";
 import { summarizePrices } from "@/ai/assist_flow/summarize-prices";
@@ -405,4 +408,49 @@ export async function getAiSummary(tasks: TaskSummaryInput[]) {
         console.error("AI Summary Error:", e);
         return "Could not generate summary at this time.";
     }
+}
+
+// server-side update; paste/replace the existing function
+export async function updateAadhaarAction(
+  artisanId: string,
+  aadhaarNumber: string,
+  fileUrl?: string
+) {
+  try {
+    if (!artisanId) {
+      return { success: false, error: "Missing artisanId" };
+    }
+
+    if (!aadhaarNumber) {
+      return { success: false, error: "Missing Aadhaar number" };
+    }
+
+    // Normalize: remove non-digit chars (handles spaces/dashes)
+    const digits = aadhaarNumber.replace(/\D/g, "");
+    if (digits.length !== 12) {
+      return { success: false, error: "Invalid Aadhaar number (must be 12 digits)." };
+    }
+
+    // Mask: ********1234
+    const masked = "********" + digits.slice(-4);
+
+    // Use passed fileUrl or dev fallback (dev-only path)
+    const devImagePath = "/mnt/data/b5db78fd-f64b-4589-b343-f53bcdd7d910.png";
+    const storagePath = fileUrl ?? devImagePath;
+
+    // Write ONLY masked Aadhaar and storagePath to Firestore
+    // Note: change "profiles" -> "artisans" if your collection uses that name
+    const ref = doc(db, "profiles", artisanId);
+    await updateDoc(ref, {
+      aadharMasked: masked,
+      aadharStoragePath: storagePath,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Return result to client — client (aadhaar-ocr-card) will dispatch profile:updated
+    return { success: true, aadharMasked: masked };
+  } catch (err: any) {
+    console.error("updateAadhaarAction error:", err);
+    return { success: false, error: err?.message ?? "Failed to update Aadhaar" };
+  }
 }

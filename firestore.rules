@@ -16,6 +16,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Profiles collection - allow only the owner to read/write their own profile
+    match /profiles/{userId} {
+      // only the signed-in user who owns the profile can read or write it
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // No listing of all profiles
+      allow list: if false;
+    }
+
     // Artisans collection
     match /artisans/{artisanId} {
       // An artisan can read, update, or delete their own profile.

@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import { cscLocations, artisanSchemes } from "@/lib/data";
 import ProgressTracker from "./progress-tracker";
 import StatusChecklist from "./status-checklist";
@@ -29,10 +30,8 @@ import {
   Lightbulb,
   TrendingUp,
   GitCompareArrows,
-  Leaf,
 } from "lucide-react";
 import { useAppState } from "@/context/app-state-context";
-import { userData } from "@/lib/schema";
 import { useLanguage } from "@/context/language-context";
 import {
   Accordion,
@@ -50,6 +49,11 @@ import {
 import SchemeComparison from "./scheme-comparison";
 import AadhaarOcrCard from "./aadhaar-ocr-card";
 
+// Firestore + auth hooks
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/firebase/firestore"; // ensure db is exported from your firebase module
+import { useUser } from "@/firebase"; // ensure this hook provides { user, isUserLoading }
+
 const benefitIcons: { [key: string]: React.ElementType } = {
   Recognition: Trophy,
   "Skill Upgradation": Briefcase,
@@ -62,6 +66,10 @@ const benefitIcons: { [key: string]: React.ElementType } = {
   "Significant Loan Amount": Banknote,
   Inclusive: Trophy,
 };
+
+// DEV default avatar: use the uploaded local file path for dev/testing.
+// This will be transformed to a reachable URL by your server/tooling in production.
+const DEFAULT_AVATAR = "/mnt/data/b5db78fd-f64b-4589-b343-f53bcdd7d910.png";
 
 export default function Dashboard() {
   const {
@@ -82,6 +90,7 @@ export default function Dashboard() {
     comparisonScheme2Id,
     setComparisonScheme2Id,
   } = useAppState();
+
   const { t } = useLanguage();
 
   const selectedScheme =
@@ -93,8 +102,97 @@ export default function Dashboard() {
     (s) => s.id === comparisonScheme2Id
   );
 
+  // Auth + profile loading
+  const { user, isUserLoading } = useUser();
+  const [profile, setProfile] = useState<any | null>(null);
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
+
+  // Load profile and listen for profile:updated events dispatched by AadhaarOcrCard
+  useEffect(() => {
+    if (!user) {
+      setProfile(null);
+      return;
+    }
+
+    let mounted = true;
+    setProfileLoading(true);
+
+    // centralised loader so both initial load and event handler can call it
+    const loadProfile = async () => {
+      try {
+        // change collection name if you store profiles under a different collection (e.g., 'artisans')
+        const profileDoc = doc(db, "profiles", user.uid);
+        const snap = await getDoc(profileDoc);
+
+        if (!mounted) return;
+
+        if (snap.exists()) {
+          setProfile(snap.data());
+        } else {
+          // fallback to minimal auth-derived profile
+          setProfile({
+            uid: user.uid,
+            artisanName: user.displayName ?? "",
+            avatarUrl: user.photoURL ?? DEFAULT_AVATAR,
+            email: user.email ?? "",
+            mobileNumber: (user as any)?.phoneNumber ?? "",
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load profile:", err);
+        if (!mounted) return;
+        setProfile({
+          uid: user.uid,
+          artisanName: user.displayName ?? "",
+          avatarUrl: user.photoURL ?? DEFAULT_AVATAR,
+          email: user.email ?? "",
+          mobileNumber: (user as any)?.phoneNumber ?? "",
+        });
+      } finally {
+        if (mounted) setProfileLoading(false);
+      }
+    };
+
+    // initial load
+    loadProfile();
+
+    // Handler for global profile updates (dispatched by AadhaarOcrCard)
+    const onProfileUpdated = (e: Event) => {
+      // event detail shape assumed: { artisanId, aadhaarMasked?, ... }
+      const detail = (e as CustomEvent)?.detail ?? null;
+      try {
+        const eventUserId = detail?.artisanId;
+        const aadhaarMasked = detail?.aadhaarMasked;
+
+        // if update not for current user, ignore
+        if (eventUserId && eventUserId !== user.uid) return;
+
+        // immediate UI patch if masked value present (fast feedback)
+        if (aadhaarMasked) {
+          setProfile((prev: any) => {
+            if (!prev) return prev;
+            return { ...prev, aadharMasked: aadhaarMasked };
+          });
+        }
+
+        // re-fetch authoritative profile from Firestore (non-blocking)
+        loadProfile();
+      } catch (err) {
+        console.error("profile:updated handler error", err);
+        // still attempt to reload
+        loadProfile();
+      }
+    };
+
+    window.addEventListener("profile:updated", onProfileUpdated as EventListener);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener("profile:updated", onProfileUpdated as EventListener);
+    };
+  }, [user]);
+
   const getStatusBadge = () => {
-    // ## Updated Badge Colors ##
     if (stage < 2)
       return (
         <Badge variant="outline" className="border-stone-400 text-stone-500">
@@ -117,12 +215,10 @@ export default function Dashboard() {
   };
 
   return (
-    // ## Updated Background & Padding ##
     <div className="space-y-8 p-4 md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50">
-      {/* --- Scheme Selection Card --- */}
+      {/* Scheme Selection */}
       <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
-        
           <CardTitle className="font-headline text-3xl text-stone-900">
             {t("schemeSelection")}
           </CardTitle>
@@ -131,13 +227,12 @@ export default function Dashboard() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row gap-4">
-          {/* ## Updated Select Styles ## */}
           <Select
-            onValueChange={setSelectedSchemeId}
+            onValueChange={(v) => setSelectedSchemeId(v)}
             defaultValue={selectedSchemeId}
           >
             <SelectTrigger className="w-full sm:w-1/2 bg-white/50 border-stone-300 focus:ring-amber-500">
-              <SelectValue placeholder="Select a scheme" />
+              <SelectValue placeholder={t("selectScheme")} />
             </SelectTrigger>
             <SelectContent className="bg-white/90 backdrop-blur-lg border-stone-200">
               {artisanSchemes.map((scheme) => (
@@ -147,7 +242,7 @@ export default function Dashboard() {
               ))}
             </SelectContent>
           </Select>
-          {/* ## Updated Outline Button Style ## */}
+
           <Button
             variant="outline"
             onClick={() => setIsComparisonOpen(true)}
@@ -159,12 +254,11 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* --- Application Journey Card --- */}
+      {/* Application Journey */}
       <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
-              {/* ## Updated Title Color ## */}
               <CardTitle className="font-headline text-3xl text-amber-700">
                 {t("applicationJourney")} for {t(selectedScheme.name)}
               </CardTitle>
@@ -183,29 +277,26 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      <AadhaarOcrCard artisanId="ARTISAN12345" />
+      {/* Aadhaar OCR Card - use actual user id if available */}
+      <AadhaarOcrCard artisanId={profile?.uid ?? user?.uid ?? ""} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-8">
           <StatusChecklist items={checklist} />
 
-          {/* --- "Ready to Start" CTA Card --- */}
+          {/* Ready to Start CTA */}
           {stage < 2 && !isFormSubmitted && (
-            // ## Updated CTA Card Style ##
             <Card className="bg-gradient-to-br from-amber-100 to-rose-200 text-center border border-amber-200/80 shadow-lg">
-              {/* <Leaf className="h-6 w-6 text-amber-700" /> */}
-              
               <CardHeader>
-              <h1 className="font-headline text-3xl font-bold text-amber-700">
-                {t("title")}
-              </h1>
+                <h1 className="font-headline text-3xl font-bold text-amber-700">
+                  {t("title")}
+                </h1>
                 <CardTitle className="font-headline text-2xl flex items-center justify-center gap-2 text-stone-900">
                   {t("readyToStart")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="mb-4 text-stone-700">{t("readyToStartDesc")}</p>
-                {/* ## Updated Button to Gradient CTA ## */}
                 <Button
                   size="lg"
                   onClick={startApplication}
@@ -218,7 +309,7 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {/* --- Scheme Benefits Card --- */}
+          {/* Scheme Benefits */}
           <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
             <CardHeader>
               <CardTitle className="font-headline text-2xl text-stone-900">
@@ -234,7 +325,6 @@ export default function Dashboard() {
                   const Icon = benefitIcons[benefit.title] || Briefcase;
                   return (
                     <AccordionItem value={`item-${index}`} key={index}>
-                      {/* ## Updated Accordion Styles ## */}
                       <AccordionTrigger className="hover:bg-amber-50/50 hover:no-underline p-4 rounded-lg">
                         <div className="flex items-center gap-4">
                           <Icon className="h-5 w-5 text-amber-600" />
@@ -253,6 +343,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
         <div className="space-y-8">
           <ReminderCard
             title={t("eKycReminder")}
@@ -267,26 +358,29 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* --- Application Form Dialog --- */}
+      {/* Application Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        {/* ## Updated Dialog Style ## */}
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white/90 backdrop-blur-lg border-stone-200/80">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl text-amber-700">
               {t("newBeneficiaryReg")} for {t(selectedScheme.name)}
             </DialogTitle>
+            <DialogDescription className="text-stone-600">
+              {t("fillFormDesc")}
+            </DialogDescription>
           </DialogHeader>
+
+          {/* pass the loaded profile as userData */}
           <ApplicationForm
-            userData={userData}
+            userData={profile}
             onFormSubmit={handleFormSubmit}
             onClose={() => setIsFormOpen(false)}
           />
         </DialogContent>
       </Dialog>
 
-      {/* --- Comparison Dialog --- */}
+      {/* Comparison Dialog */}
       <Dialog open={isComparisonOpen} onOpenChange={setIsComparisonOpen}>
-        {/* ## Updated Dialog Style ## */}
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white/90 backdrop-blur-lg border-stone-200/80">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl text-amber-700">
@@ -296,8 +390,8 @@ export default function Dashboard() {
               {t("compareSchemesDesc")}
             </DialogDescription>
           </DialogHeader>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
-            {/* ## Updated Select Styles ## */}
             <Select
               onValueChange={setComparisonScheme1Id}
               defaultValue={comparisonScheme1Id}
@@ -317,6 +411,7 @@ export default function Dashboard() {
                 ))}
               </SelectContent>
             </Select>
+
             <Select
               onValueChange={setComparisonScheme2Id}
               defaultValue={comparisonScheme2Id}
@@ -337,6 +432,7 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           </div>
+
           {comparisonScheme1 && comparisonScheme2 && (
             <SchemeComparison
               scheme1={comparisonScheme1}

@@ -43,6 +43,10 @@ export default function AadhaarOcrCard({ artisanId }: AadhaarOcrCardProps) {
   });
   const { toast } = useToast();
 
+  // DEV: local uploaded file path (per conversation). Server can transform this path to a URL if needed.
+  // Use this only for dev/testing. Your server action should accept / transform it appropriately.
+  const DEV_UPLOADED_AADHAAR_PATH = "/mnt/data/b5db78fd-f64b-4589-b343-f53bcdd7d910.png";
+
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -58,62 +62,99 @@ export default function AadhaarOcrCard({ artisanId }: AadhaarOcrCardProps) {
           message: "Analyzing document...",
           extractedNumber: null,
         });
-        const extractResult = await extractCardDetailsAction(imageDataUri);
 
-        if (extractResult.success && extractResult.data) {
-          const { aadhaarNumber, imageQuality } = extractResult.data;
-          if (imageQuality.isBlurry) {
-            setOcrStatus({
-              loading: false,
-              error: "Image is too blurry. Please upload a clearer picture.",
-              message: null,
-              extractedNumber: null,
-            });
-          } else if (imageQuality.isDark) {
-            setOcrStatus({
-              loading: false,
-              error:
-                "Image is too dark. Please upload a picture with better lighting.",
-              message: null,
-              extractedNumber: null,
-            });
-          } else if (aadhaarNumber) {
-            setOcrStatus({
-              loading: false,
-              error: null,
-              message: "Aadhaar number extracted successfully!",
-              extractedNumber: aadhaarNumber,
-            });
+        try {
+          // run OCR (server action)
+          const extractResult = await extractCardDetailsAction(imageDataUri);
 
-            const updateResult = await updateAadhaarAction(
-              artisanId,
-              aadhaarNumber
-            );
-            if (updateResult.success) {
-              toast({
-                title: "Profile Updated",
-                description: "Aadhaar number has been saved to your profile.",
+          if (extractResult.success && extractResult.data) {
+            const { aadhaarNumber, imageQuality } = extractResult.data;
+
+            if (imageQuality?.isBlurry) {
+              setOcrStatus({
+                loading: false,
+                error: "Image is too blurry. Please upload a clearer picture.",
+                message: null,
+                extractedNumber: null,
               });
+              return;
+            }
+
+            if (imageQuality?.isDark) {
+              setOcrStatus({
+                loading: false,
+                error: "Image is too dark. Please upload a picture with better lighting.",
+                message: null,
+                extractedNumber: null,
+              });
+              return;
+            }
+
+            if (aadhaarNumber) {
+              // success: update UI immediately
+              setOcrStatus({
+                loading: false,
+                error: null,
+                message: "Aadhaar number extracted successfully!",
+                extractedNumber: aadhaarNumber,
+              });
+
+              // Call server action to save Aadhaar (server should mask/store securely)
+              // We pass an optional `fileUrl` param so server can map the dev local path -> real URL if needed.
+              // In production this param can be omitted or be a public URL. Here we include the local dev path per conversation.
+              const updateResult = await updateAadhaarAction(
+                artisanId,
+                aadhaarNumber,
+                DEV_UPLOADED_AADHAAR_PATH
+              );
+
+              if (updateResult.success) {
+                toast({
+                  title: "Profile Updated",
+                  description: "Aadhaar number has been saved to your profile.",
+                });
+
+                // Dispatch a global event so parent components can react (reload profile, refresh UI).
+                // Detail includes masked value (if returned) or full extracted (careful with full exposure).
+                const detail = {
+                  artisanId,
+                  aadhaarMasked: updateResult.aadharMasked ?? maskAadhaar(aadhaarNumber),
+                  aadhaarRawStored: updateResult.storedFull ? false : false, // server should never set true unless intentionally storing
+                };
+
+                // send event
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new CustomEvent("profile:updated", { detail }));
+                }
+              } else {
+                toast({
+                  variant: "destructive",
+                  title: "Update Failed",
+                  description: updateResult.error ?? "Failed to update profile.",
+                });
+              }
             } else {
-              toast({
-                variant: "destructive",
-                title: "Update Failed",
-                description: updateResult.error,
+              setOcrStatus({
+                loading: false,
+                error:
+                  "Could not extract Aadhaar number. Please try again or enter it manually in the application form.",
+                message: null,
+                extractedNumber: null,
               });
             }
           } else {
             setOcrStatus({
               loading: false,
-              error:
-                "Could not extract Aadhaar number. Please try again or enter it manually in the application form.",
+              error: extractResult.error || "Failed to process image.",
               message: null,
               extractedNumber: null,
             });
           }
-        } else {
+        } catch (err: any) {
+          console.error("OCR flow error:", err);
           setOcrStatus({
             loading: false,
-            error: extractResult.error || "Failed to process image.",
+            error: err?.message ?? "An unexpected error occurred.",
             message: null,
             extractedNumber: null,
           });
@@ -121,6 +162,13 @@ export default function AadhaarOcrCard({ artisanId }: AadhaarOcrCardProps) {
       });
     };
   };
+
+  function maskAadhaar(aadhaar: string | null) {
+    if (!aadhaar) return "";
+    const digits = aadhaar.replace(/\D/g, "");
+    if (digits.length < 4) return "****";
+    return "********" + digits.slice(-4);
+  }
 
   return (
     // ## Updated Card Style ##
@@ -183,8 +231,8 @@ export default function AadhaarOcrCard({ artisanId }: AadhaarOcrCardProps) {
             <CheckCircle className="h-4 w-4 text-emerald-600" />
             <AlertTitle className="font-bold">Success!</AlertTitle>
             <AlertDescription>
-              Your Aadhaar number has been updated:{" "}
-              <strong>{ocrStatus.extractedNumber}</strong>
+              Your Aadhaar number has been extracted:{" "}
+              <strong>{maskAadhaar(ocrStatus.extractedNumber)}</strong>
             </AlertDescription>
           </Alert>
         )}
