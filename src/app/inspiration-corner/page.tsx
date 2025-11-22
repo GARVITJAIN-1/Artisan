@@ -350,15 +350,7 @@ export default function InspirationCornerPage() {
   >
   </model-viewer>
 
-  <Button
-    onClick={() => {
-      const el = document.querySelector("model-viewer");
-      if (el) (el as any).activateAR();
-    }}
-    className="mt-4 bg-amber-600 text-white hover:bg-amber-700"
-  >
-    {t("inspirationCornerPage.launchArViewer")}
-  </Button>
+  
 </CardContent>
 </Card>
 
