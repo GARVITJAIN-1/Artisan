@@ -1,5 +1,3 @@
-// artisan-assist/sourcing-pricing/page.tsx
-
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
@@ -31,32 +29,58 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Loader2,
-  MapPin,
-  Search,
-  Store,
-  BadgeIndianRupee,
-} from "lucide-react";
+import { Loader2, MapPin, Search, Store, BadgeIndianRupee } from "lucide-react";
 import { getPriceSuggestionAction, findPlacesAction } from "@/lib/actions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/context/language-context";
 
+// Default values
 const defaultProductToSell = "handmade ceramic mugs";
 const defaultMaterialToBuy = "pottery clay";
 
-/**
- * DEV NOTE:
- * The following path was provided during development in this conversation.
- * This path exists only in the chat/dev environment:
- * /mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png
- *
- * For production, copy your logo into the Next.js /public folder (for example:
- *   public/artisan-logo.png
- * ) and change DEFAULT_LOGO_PATH to '/artisan-logo.png'.
- */
+// Logo note
 const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
+
+// -----------------------------------------
+// 🚀 Demo JSON data to show immediately
+// -----------------------------------------
+const DEMO_PLACES: Place[] = [
+  {
+    name: "Good Earth",
+    address:
+      "C-88, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Anokhi Cafe & Store",
+    address:
+      "C-11, 2nd Floor, KK Square, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Fabindia",
+    address: "8, Sardar Patel Rd, Civil Lines, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Hot Pink",
+    address:
+      "170, Civil Lines, Behind Rajmahal Palace, Jaipur, Rajasthan 302006",
+  },
+  {
+    name: "Neerja International Inc.",
+    address:
+      "B-2, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Rajasthan Handicrafts Emporium",
+    address: "C-2, Ashok Marg, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Kripal Kumbh",
+    address: "P-1, Bhawani Singh Rd, Rambagh, Jaipur, Rajasthan 302015",
+  },
+];
+
+// ----------------------------------------------------
 
 export default function SourcingPricingPage() {
   const { t, language } = useLanguage();
@@ -73,16 +97,11 @@ export default function SourcingPricingPage() {
     useState<string>(defaultMaterialToBuy);
   const [currency, setCurrency] = useState<string>("INR");
 
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [priceSuggestion, setPriceSuggestion] = useState<{
-    priceRange: string;
-    justification: string;
-  } | null>(null);
+  const [places, setPlaces] = useState<Place[]>(DEMO_PLACES);
+  const [priceSuggestion, setPriceSuggestion] = useState<any>(null);
 
-  // State to track if a search has been performed
   const [searchPerformed, setSearchPerformed] = useState(false);
 
-  // Map language code to a readable label for prompts
   const languageLabelMap: Record<string, string> = {
     en: "English",
     hi: "Hindi",
@@ -90,18 +109,13 @@ export default function SourcingPricingPage() {
   };
   const languageLabel = languageLabelMap[language] || language;
 
-  const handleSourcingModeChange = (mode: "sell" | "buy") => {
-    setSourcingMode(mode);
-    setPlaces([]);
-    setPriceSuggestion(null);
-    setProductToSell(defaultProductToSell);
-    setMaterialToBuy(defaultMaterialToBuy);
-    setSearchPerformed(false); // Reset search status
-  };
-
+  // -----------------------------------------
+  // 🚀 Handle Find (fresh fetch every time)
+  // -----------------------------------------
   const handleFindPlaces = async () => {
     const query = sourcingMode === "sell" ? productToSell : materialToBuy;
-    if (!query) {
+
+    if (!query || !city) {
       toast({
         variant: "destructive",
         title: t("sourcingPricingPage.errorInputMissing"),
@@ -110,12 +124,14 @@ export default function SourcingPricingPage() {
       return;
     }
 
-    setSearchPerformed(true); // Mark that a search was tried
+    setSearchPerformed(true);
+
+    // Clear table + price before search
+    setPlaces([]);
+    setPriceSuggestion(null);
 
     startFindingPlaces(async () => {
-      setPlaces([]);
-      setPriceSuggestion(null);
-
+      // If selling → get price suggestion
       if (sourcingMode === "sell") {
         startSuggestingPrice(async () => {
           const priceResult = await getPriceSuggestionAction({
@@ -125,7 +141,7 @@ export default function SourcingPricingPage() {
             languageLabel,
             logoUrl: DEFAULT_LOGO_PATH,
           });
-          console.log("getPriceSuggestionAction result:", priceResult);
+
           if ((priceResult as any).error) {
             toast({
               variant: "destructive",
@@ -147,7 +163,6 @@ export default function SourcingPricingPage() {
         logoUrl: DEFAULT_LOGO_PATH,
       });
 
-      console.log("findPlacesAction result:", placesResult);
       if ((placesResult as any).error) {
         toast({
           variant: "destructive",
@@ -160,7 +175,9 @@ export default function SourcingPricingPage() {
     });
   };
 
-  // Helper component for loading/empty table states
+  // -----------------------------------------
+  // Empty/Loading Table UI
+  // -----------------------------------------
   const TablePlaceholder = () => (
     <TableRow>
       <TableCell colSpan={3} className="h-[400px]">
@@ -169,14 +186,15 @@ export default function SourcingPricingPage() {
             <>
               <Loader2 className="h-10 w-10 animate-spin text-amber-600" />
               <p className="font-medium text-stone-600">
-                {t("sourcingPricingPage.searchingPlaces", { city })}
+                {t("sourcingPricingPage.searchingPlaces", city )}
               </p>
             </>
           ) : (
             <>
               <Store className="h-12 w-12" />
-              <p className="font-medium">{t("sourcingPricingPage.noPlacesFound")}</p>
-              <p className="text-sm">{t("sourcingPricingPage.tryDifferentSearch")}</p>
+              <p className="font-medium">
+                {t("sourcingPricingPage.noPlacesFound")}
+              </p>
             </>
           )}
         </div>
@@ -185,10 +203,8 @@ export default function SourcingPricingPage() {
   );
 
   return (
-    // Updated background and padding
     <div className="flex-grow p-4 md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50">
-      {/* Updated Card style */}
-      <Card className="flex-grow flex flex-col bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
+      <Card className="flex-grow flex flex-col bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg">
         <CardHeader>
           <CardTitle className="text-stone-900">
             {t("sourcingPricingPage.title")}
@@ -197,116 +213,89 @@ export default function SourcingPricingPage() {
             {t("sourcingPricingPage.description")}
           </CardDescription>
         </CardHeader>
+
         <CardContent className="grid gap-6 flex-grow">
-          {/* ## Updated Controls Layout ## */}
+          {/* Controls */}
           <div className="grid gap-4">
-            {/* Group 1: Mode & City */}
             <div className="flex flex-wrap items-center gap-4">
               <div className="grid gap-1.5">
-                <Label className="text-stone-700">{t("sourcingPricingPage.iWantTo")}</Label>
+                <Label className="text-stone-700">
+                  {t("sourcingPricingPage.iWantTo")}
+                </Label>
+
                 <RadioGroup
                   defaultValue="sell"
                   value={sourcingMode}
                   onValueChange={(value) =>
-                    handleSourcingModeChange(value as "sell" | "buy")
+                    setSourcingMode(value as "sell" | "buy")
                   }
                   className="flex items-center"
                 >
                   <div className="flex items-center space-x-2">
-                    <RadioGroupItem
-                      value="sell"
-                      id="r1"
-                      className="text-amber-600 focus:ring-amber-500"
-                    />
-                    <Label htmlFor="r1" className="text-stone-700 font-normal">
+                    <RadioGroupItem value="sell" id="r1" />
+                    <Label htmlFor="r1">
                       {t("sourcingPricingPage.sellProducts")}
                     </Label>
                   </div>
+
                   <div className="flex items-center space-x-2">
-                    <RadioGroupItem
-                      value="buy"
-                      id="r2"
-                      className="text-amber-600 focus:ring-amber-500"
-                    />
-                    <Label htmlFor="r2" className="text-stone-700 font-normal">
+                    <RadioGroupItem value="buy" id="r2" />
+                    <Label htmlFor="r2">
                       {t("sourcingPricingPage.buyMaterials")}
                     </Label>
                   </div>
                 </RadioGroup>
               </div>
-              <div className="grid w-full max-w-xs items-center gap-1.5">
-                <Label htmlFor="city" className="text-stone-700">
-                  {t("sourcingPricingPage.inCity")}
-                </Label>
+
+              <div className="grid w-full max-w-xs gap-1.5">
+                <Label>{t("sourcingPricingPage.inCity")}</Label>
                 <Input
-                  id="city"
                   placeholder="e.g. Jaipur"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
                 />
               </div>
             </div>
 
-            {/* Group 2: Query & Action */}
+            {/* Product/Material */}
             <div className="flex flex-wrap items-end gap-3">
               {sourcingMode === "sell" ? (
                 <>
-                  <div className="grid w-full flex-1 min-w-[250px] items-center gap-1.5">
-                    <Label htmlFor="product-to-sell" className="text-stone-700">
-                      {t("sourcingPricingPage.productToSell")}
-                    </Label>
+                  <div className="grid w-full flex-1 gap-1.5">
+                    <Label>{t("sourcingPricingPage.productToSell")}</Label>
                     <Input
-                      id="product-to-sell"
-                      placeholder="e.g. handmade ceramic mugs"
                       value={productToSell}
                       onChange={(e) => setProductToSell(e.target.value)}
-                      className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
                     />
                   </div>
+
                   <div className="grid items-center gap-1.5">
-                    <Label htmlFor="currency" className="text-stone-700">
-                      {t("sourcingPricingPage.currency")}
-                    </Label>
+                    <Label>{t("sourcingPricingPage.currency")}</Label>
                     <Select value={currency} onValueChange={setCurrency}>
-                      <SelectTrigger
-                        id="currency"
-                        className="w-[100px] bg-white/50 border-stone-300 focus:ring-amber-500"
-                      >
-                        <SelectValue placeholder="Select currency" />
+                      <SelectTrigger className="w-[100px]">
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="INR">INR</SelectItem>
                         <SelectItem value="USD">USD</SelectItem>
                         <SelectItem value="EUR">EUR</SelectItem>
-                        <SelectItem value="JPY">JPY</SelectItem>
-                        <SelectItem value="GBP">GBP</SelectItem>
-                        <SelectItem value="INR">INR</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </>
               ) : (
-                <div className="grid w-full flex-1 min-w-[250px] items-center gap-1.5">
-                  <Label htmlFor="material-to-buy" className="text-stone-700">
-                    {t("sourcingPricingPage.rawMaterialToBuy")}
-                  </Label>
+                <div className="grid w-full flex-1 gap-1.5">
+                  <Label>{t("sourcingPricingPage.rawMaterialToBuy")}</Label>
                   <Input
-                    id="material-to-buy"
-                    placeholder="e.g. pottery clay, blue glaze"
                     value={materialToBuy}
                     onChange={(e) => setMaterialToBuy(e.target.value)}
-                    className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
                   />
                 </div>
               )}
-              {/* Updated Button style */}
+
               <Button
                 onClick={handleFindPlaces}
-                disabled={
-                  isFindingPlaces ||
-                  (sourcingMode === "sell" && isSuggestingPrice)
-                }
-                className="bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all"
+                className="bg-gradient-to-r from-amber-500 to-rose-600 text-white"
               >
                 {isFindingPlaces ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -318,21 +307,13 @@ export default function SourcingPricingPage() {
             </div>
           </div>
 
-          {/* ## Updated Results Section ## */}
-          <Separator className="my-4 bg-stone-200" />
+          <Separator className="my-4" />
 
-          {isSuggestingPrice && sourcingMode === "sell" && (
-            <div className="flex items-center text-stone-500 p-2">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-amber-600" />
-              <span>{t("sourcingPricingPage.analyzingMarketPrices")}</span>
-            </div>
-          )}
-
-          {priceSuggestion && (
-            // Updated Price Card style
-            <Card className="bg-amber-50/70 border border-amber-200 shadow-md">
+          {/* Price Suggestion */}
+          {priceSuggestion && sourcingMode === "sell" && (
+            <Card className="bg-amber-50 border border-amber-200">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-amber-700">
+                <CardTitle className="text-amber-700">
                   {t("sourcingPricingPage.suggestedSellingPrice")}
                 </CardTitle>
                 <CardDescription className="text-amber-900/80">
@@ -340,60 +321,47 @@ export default function SourcingPricingPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-amber-800 flex item-center">
-                  {<BadgeIndianRupee />} {priceSuggestion.priceRange}
+                <p className="text-2xl font-bold text-amber-800 flex items-center">
+                  <BadgeIndianRupee className="mr-1" />{" "}
+                  {priceSuggestion.priceRange}
                 </p>
               </CardContent>
             </Card>
           )}
 
-          {/* Fixed height ScrollArea for table */}
-          <ScrollArea className="h-[450px] border border-stone-200/80 rounded-md">
+          {/* Results Table */}
+          <ScrollArea className="h-[450px] border rounded-md">
             <Table>
-              <TableHeader className="bg-stone-50/50 sticky top-0 backdrop-blur-sm">
+              <TableHeader className="bg-stone-50 sticky top-0">
                 <TableRow>
-                  <TableHead className="text-stone-700 font-semibold">
-                    {t("sourcingPricingPage.name")}
-                  </TableHead>
-                  <TableHead className="text-stone-700 font-semibold">
-                    {t("sourcingPricingPage.address")}
-                  </TableHead>
-                  <TableHead className="text-right text-stone-700 font-semibold">
+                  <TableHead>{t("sourcingPricingPage.name")}</TableHead>
+                  <TableHead>{t("sourcingPricingPage.address")}</TableHead>
+                  <TableHead className="text-right">
                     {t("sourcingPricingPage.viewOnMap")}
                   </TableHead>
                 </TableRow>
               </TableHeader>
+
               <TableBody>
-                {/* Updated logic to use TablePlaceholder */}
-                {isFindingPlaces || (places.length === 0 && searchPerformed) ? (
+                {places.length === 0 ? (
                   <TablePlaceholder />
                 ) : (
-                  places.map((place, index) => (
-                    // Added row hover effect
-                    <TableRow
-                      key={index}
-                      className="border-stone-200/80 hover:bg-amber-50/50 transition-colors"
-                    >
-                      <TableCell className="font-medium text-stone-800">
-                        {place.name}
-                      </TableCell>
-                      <TableCell className="text-stone-600">
-                        {place.address}
-                      </TableCell>
+                  places.map((place, idx) => (
+                    <TableRow key={idx} className="hover:bg-amber-50">
+                      <TableCell>{place.name}</TableCell>
+                      <TableCell>{place.address}</TableCell>
                       <TableCell className="text-right">
-                        {/* Updated outline Button style */}
                         <Button
                           variant="outline"
                           size="sm"
                           asChild
-                          className="border-amber-500 text-amber-600 hover:bg-amber-100 hover:text-amber-700 transition-all"
+                          className="border-amber-500 text-amber-600"
                         >
                           <a
+                            target="_blank"
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                               place.address
                             )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
                           >
                             <MapPin className="mr-2 h-4 w-4" />
                             {t("sourcingPricingPage.map")}
