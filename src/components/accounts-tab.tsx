@@ -26,13 +26,7 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend);
 
-/**
- * AccountsTab — upgraded with:
- * - Month dropdown (last 24 months)
- * - Date range picker (month overrides range)
- * - Monthly summary, Performance overview, Top products, Full rankings
- */
-
+/* Utility date helpers */
 function startOfMonth(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
 }
@@ -55,10 +49,16 @@ export default function AccountsTab() {
   const [totalSales, setTotalSales] = useState(0);
   const [totalProfit, setTotalProfit] = useState(0);
   const [date, setDate] = useState<DateRange | undefined>();
-  const [selectedMonth, setSelectedMonth] = useState<Date | null>(null); // month dropdown selection
+  const [selectedMonth, setSelectedMonth] = useState<Date | null>(null);
   const [availableMonths, setAvailableMonths] = useState<Date[]>([]);
 
-  // UI: last 24 months dropdown
+  // AI summary state
+  const [aiSummary, setAiSummary] = useState<{ summaryPoints: string[]; overallMessage: string } | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiLanguage, setAiLanguage] = useState<'en' | 'hi' | 'kn'>('en');
+
+  // months dropdown
   useEffect(() => {
     const months: Date[] = [];
     const now = new Date();
@@ -69,53 +69,53 @@ export default function AccountsTab() {
     setAvailableMonths(months);
   }, []);
 
-  // Fetch events depending on selectedMonth or date range (month overrides range)
+  // fetch events
   useEffect(() => {
     const fetchEvents = async () => {
-      const baseQuery = collection(db, 'inventory_events');
+      try {
+        const baseQuery = collection(db, 'inventory_events');
 
-      let start: Date | undefined;
-      let end: Date | undefined;
+        let start: Date | undefined;
+        let end: Date | undefined;
 
-      if (selectedMonth) {
-        start = startOfMonth(selectedMonth);
-        end = endOfMonth(selectedMonth);
-      } else if (date?.from) {
-        start = startOfDay(date.from);
-        end = date.to ? endOfDay(date.to) : endOfDay(date.from);
-      } else {
-        // if nothing selected, fetch recent events (last 90 days) to avoid huge reads
-        const fallbackEnd = new Date();
-        const fallbackStart = new Date();
-        fallbackStart.setDate(fallbackStart.getDate() - 90);
-        start = fallbackStart;
-        end = fallbackEnd;
+        if (selectedMonth) {
+          start = startOfMonth(selectedMonth);
+          end = endOfMonth(selectedMonth);
+        } else if (date?.from) {
+          start = startOfDay(date.from);
+          end = date.to ? endOfDay(date.to) : endOfDay(date.from);
+        } else {
+          const fallbackEnd = new Date();
+          const fallbackStart = new Date();
+          fallbackStart.setDate(fallbackStart.getDate() - 90);
+          start = fallbackStart;
+          end = fallbackEnd;
+        }
+
+        const eventsQuery = query(baseQuery, orderBy('timestamp', 'desc'), where('timestamp', '>=', start), where('timestamp', '<=', end));
+        const querySnapshot = await getDocs(eventsQuery);
+        const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        setEvents(eventsData);
+
+        const sales = eventsData
+          .filter((e: any) => e.type === 'sell')
+          .reduce((acc: number, curr: any) => acc + (Number(curr.sellingPrice ?? 0) * Number(curr.quantity ?? 0)), 0);
+        setTotalSales(sales);
+
+        const profit = eventsData
+          .filter((e: any) => e.type === 'sell')
+          .reduce((acc: number, curr: any) => acc + (Number(curr.profit ?? 0)), 0);
+        setTotalProfit(profit);
+      } catch (err) {
+        console.error('fetchEvents error', err);
       }
-
-      // Build Firestore query
-      const eventsQuery = query(baseQuery, orderBy('timestamp', 'desc'), where('timestamp', '>=', start), where('timestamp', '<=', end));
-      const querySnapshot = await getDocs(eventsQuery);
-      const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
-      setEvents(eventsData);
-
-      // Summaries
-      const sales = eventsData
-        .filter((e: any) => e.type === 'sell')
-        .reduce((acc: number, curr: any) => acc + (Number(curr.sellingPrice ?? 0) * Number(curr.quantity ?? 0)), 0);
-      setTotalSales(sales);
-
-      const profit = eventsData
-        .filter((e: any) => e.type === 'sell')
-        .reduce((acc: number, curr: any) => acc + (Number(curr.profit ?? 0)), 0);
-      setTotalProfit(profit);
     };
 
-    // run
-    fetchEvents().catch(err => console.error('fetchEvents error', err));
+    fetchEvents().catch(err => console.error(err));
   }, [selectedMonth, date]);
 
-  // For growth calculation: fetch previous month events when a month is selected
+  // prev month events for growth
   const [prevMonthEvents, setPrevMonthEvents] = useState<any[] | null>(null);
   useEffect(() => {
     if (!selectedMonth) {
@@ -124,34 +124,33 @@ export default function AccountsTab() {
     }
 
     const fetchPrev = async () => {
-      const prev = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() - 1, 1);
-      const start = startOfMonth(prev);
-      const end = endOfMonth(prev);
+      try {
+        const prev = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() - 1, 1);
+        const start = startOfMonth(prev);
+        const end = endOfMonth(prev);
 
-      const baseQuery = collection(db, 'inventory_events');
-      const q = query(baseQuery, orderBy('timestamp', 'desc'), where('timestamp', '>=', start), where('timestamp', '<=', end));
-      const snap = await getDocs(q);
-      setPrevMonthEvents(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        const baseQuery = collection(db, 'inventory_events');
+        const q = query(baseQuery, orderBy('timestamp', 'desc'), where('timestamp', '>=', start), where('timestamp', '<=', end));
+        const snap = await getDocs(q);
+        setPrevMonthEvents(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      } catch (err) {
+        console.error('fetchPrev error', err);
+        setPrevMonthEvents(null);
+      }
     };
 
-    fetchPrev().catch(err => {
-      console.error('fetchPrev error', err);
-      setPrevMonthEvents(null);
-    });
+    fetchPrev().catch(err => console.error(err));
   }, [selectedMonth]);
 
-  // Derived metrics (monthly summary + performance)
+  // derived metrics
   const totalOrders = useMemo(() => events.filter(e => e.type === 'sell').length, [events]);
   const unitsSold = useMemo(() => events.filter(e => e.type === 'sell').reduce((s, e) => s + (Number(e.quantity ?? 0)), 0), [events]);
   const avgOrderValue = totalOrders ? totalSales / totalOrders : 0;
   const unitsPerOrder = totalOrders ? unitsSold / totalOrders : 0;
   const revenuePerUnit = unitsSold ? totalSales / unitsSold : 0;
-
-  // Performance overview
   const totalEvents = events.length;
-  const completedOrders = totalOrders; // events of type 'sell'
+  const completedOrders = totalOrders;
 
-  // Product-level aggregates for top products & rankings
   const productStats = useMemo(() => {
     const byProduct: Record<string, { name: string; revenue: number; units: number; orders: number; profit: number }> = {};
 
@@ -168,10 +167,7 @@ export default function AccountsTab() {
     return arr;
   }, [events]);
 
-  // Market share: revenue / totalSales (guard)
   const topProducts = productStats.slice(0, 3);
-
-  // Growth calculation for each top product vs previous month (if prevMonthEvents is available)
   const productGrowth = (productName: string) => {
     if (!prevMonthEvents) return 0;
     const thisRev = events.filter(e => e.type === 'sell' && e.name === productName).reduce((s, e) => s + Number(e.sellingPrice ?? 0) * Number(e.quantity ?? 0), 0);
@@ -180,11 +176,10 @@ export default function AccountsTab() {
     return ((thisRev - prevRev) / prevRev) * 100;
   };
 
-  // Charts data (same as before but reflect filters)
+  // charts
   const lineLabels = events
     .filter(e => e.type === 'sell')
     .map(e => {
-      // timestamp might be either seconds (Firestore Timestamp) or Date
       const ts = e.timestamp?.seconds ? new Date(e.timestamp.seconds * 1000) : new Date(e.timestamp);
       return ts.toLocaleDateString();
     })
@@ -216,7 +211,7 @@ export default function AccountsTab() {
     ],
   });
 
-  // Pie chart: profit by product
+  // pie
   const pieLabels = [...new Set(events.filter(e => e.type === 'sell').map(e => e.name || 'Unnamed'))];
   const pieValues = pieLabels.map(label => events.filter(e => e.type === 'sell' && (e.name ?? 'Unnamed') === label).reduce((acc, curr) => acc + Number(curr.profit ?? 0), 0));
   const pieChartData = {
@@ -231,10 +226,77 @@ export default function AccountsTab() {
     ],
   };
 
-  // Helper to format INR with commas
-  const formatINR = (value: number) => {
-    return value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const formatINR = (value: number) => value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+  /* -------- AI SUMMARY INTERACTION -------- */
+
+  // Prepare payload for summary
+  const prepareSummaryPayload = () => {
+    return {
+      totalSales,
+      totalProfit,
+      totalOrders,
+      unitsSold,
+      avgOrderValue,
+      unitsPerOrder,
+      revenuePerUnit,
+      selectedMonth: selectedMonth ? selectedMonth.toISOString() : undefined,
+      language: aiLanguage,
+      languageLabel: aiLanguage === 'en' ? 'English' : aiLanguage === 'hi' ? 'Hindi' : 'Kannada',
+      productStats: productStats.map(p => ({
+        name: p.name,
+        revenue: p.revenue,
+        units: p.units,
+        orders: p.orders,
+        profit: p.profit,
+        growth: productGrowth(p.name),
+      })),
+    };
   };
+
+  const callAiSummary = async () => {
+    setAiError(null);
+    setAiLoading(true);
+    setAiSummary(null);
+
+    try {
+      const payload = prepareSummaryPayload();
+      const res = await fetch('/api/get-accounts-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!data.ok) {
+        throw new Error(data.error || 'AI service error');
+      }
+
+      setAiSummary(data.result);
+    } catch (err: any) {
+      console.error('AI summary error', err);
+      setAiError(err?.message || 'Failed to generate summary');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const copySummary = async () => {
+    if (!aiSummary) return;
+    const text = [...aiSummary.summaryPoints, '', aiSummary.overallMessage].join('\n');
+    await navigator.clipboard.writeText(text);
+    // small inline feedback could be shown — for brevity omitted.
+  };
+
+  /* Auto-generate summary when filters change (optional) */
+  useEffect(() => {
+    // Do not auto-run if there's no data
+    if (totalOrders === 0) return;
+    // small debounce not implemented for brevity; trigger once
+    // callAiSummary();
+  }, [selectedMonth, date]); // currently commented out to avoid quota; user can press button
+
+  /* -------- RENDER -------- */
 
   return (
     <div className="space-y-6">
@@ -244,7 +306,7 @@ export default function AccountsTab() {
         </CardHeader>
         <CardContent>
 
-          {/* Controls: Month dropdown + Date range (month overrides range) */}
+          {/* Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 mb-6">
             <div className="flex items-center gap-2">
               <label className="text-sm font-medium mr-2">Select Month</label>
@@ -269,7 +331,6 @@ export default function AccountsTab() {
               <Button variant="outline" onClick={() => setSelectedMonth(null)}>Clear Month</Button>
             </div>
 
-            {/* Date range picker (still available; month overrides if set) */}
             <div className="flex items-center gap-2 mt-3 sm:mt-0">
               <Popover>
                 <PopoverTrigger asChild>
@@ -293,7 +354,6 @@ export default function AccountsTab() {
                     selected={date}
                     onSelect={(d) => {
                       setDate(d as DateRange | undefined);
-                      // if user picks a range, clear month selection so range applies
                       setSelectedMonth(null);
                     }}
                     numberOfMonths={2}
@@ -304,14 +364,126 @@ export default function AccountsTab() {
 
               <Button variant="outline" onClick={() => { setDate(undefined); setSelectedMonth(null); }}>Reset</Button>
             </div>
+
+            {/* AI controls */}
+            <div className="ml-auto mt-3 sm:mt-0 flex items-center gap-2">
+              <select
+                value={aiLanguage}
+                onChange={(e) => setAiLanguage(e.target.value as any)}
+                className="border rounded px-2 py-1"
+                title="Summary language"
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="kn">Kannada</option>
+              </select>
+
+              <Button onClick={callAiSummary} disabled={aiLoading || totalOrders === 0}>
+                {aiLoading ? 'Summarizing...' : 'Generate Summary'}
+              </Button>
+
+              <Button variant="ghost" onClick={() => { setAiSummary(null); setAiError(null); setAiLoading(false); }}>
+                Clear
+              </Button>
+            </div>
           </div>
+{/* AI Summary — Improved Chat Assistant UI */}
+<div className="mt-12 mb-2">
+  <div className="flex items-center gap-3 mb-4">
+    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 
+                    text-white flex items-center justify-center shadow-md">
+      🤖
+    </div>
+    <h3 className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 
+                   bg-clip-text text-transparent">
+      AI Assistant Summary
+    </h3>
+  </div>
 
-          {/* 1) Monthly Summary (top row) */}
+  <div className="flex gap-4 items-start">
+
+    {/* Right side - Chat messages container */}
+    <div className="flex-1 space-y-3">
+
+      {/* Loader bubble */}
+      {aiLoading && (
+        <div className="flex justify-start animate-fadeIn">
+          <div className="max-w-[75%] bg-white/80 backdrop-blur-sm border border-gray-200 
+                          p-4 rounded-2xl shadow-sm">
+            <div className="flex gap-2">
+              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce" />
+              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-150" />
+              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-300" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error bubble */}
+      {aiError && (
+        <div className="flex justify-start animate-fadeIn">
+          <div className="max-w-[75%] bg-red-50 border border-red-200 p-4 
+                          rounded-2xl text-sm text-red-700 shadow-sm">
+            ❌ {aiError}
+          </div>
+        </div>
+      )}
+
+      {/* AI Summary bubble */}
+      {aiSummary && (
+        <div className="flex justify-start animate-fadeIn">
+          <div className="max-w-[75%] bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-md 
+                          border border-gray-200 transition-all">
+
+            {/* Bullet points */}
+            <div className="space-y-3">
+              {aiSummary.summaryPoints.map((p, i) => (
+                <div key={i} className="flex items-start gap-3 text-sm leading-relaxed">
+                  <span className="mt-1 h-2 w-2 bg-purple-500 rounded-full flex-shrink-0"></span>
+                  {p}
+                </div>
+              ))}
+            </div>
+
+            {/* Final message */}
+            <div className="mt-4 text-sm text-gray-500 border-t pt-3">
+              {aiSummary.overallMessage}
+            </div>
+
+            {/* Actions */}
+            <div className="mt-5 flex gap-3">
+              <Button size="sm" className="shadow-sm" onClick={copySummary}>
+                Copy
+              </Button>
+              <Button size="sm" variant="outline" className="shadow-sm" disabled={aiLoading}
+                onClick={callAiSummary}>
+                Regenerate
+              </Button>
+
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Empty state bubble */}
+      {!aiLoading && !aiSummary && !aiError && (
+        <div className="flex justify-start animate-fadeIn">
+          <div className="max-w-[75%] bg-gray-50 border border-gray-200 p-4 rounded-2xl shadow-sm 
+                          text-sm text-gray-500">
+            No summary yet. Click <strong>Generate Summary</strong> to get a simple explanation 
+            for the artisan.
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+
+
+
+          {/* Monthly Summary Cards */}
           <h3 className="text-lg font-semibold mb-3">Monthly Summary</h3>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-
-            {/* Total Revenue */}
             <Card className="bg-gradient-to-br from-green-100 to-green-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-green-800">
@@ -325,7 +497,6 @@ export default function AccountsTab() {
               </CardContent>
             </Card>
 
-            {/* Total Orders */}
             <Card className="bg-gradient-to-br from-blue-100 to-blue-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-blue-800">Total Orders</p>
@@ -334,7 +505,6 @@ export default function AccountsTab() {
               </CardContent>
             </Card>
 
-            {/* Units Sold */}
             <Card className="bg-gradient-to-br from-orange-100 to-orange-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-orange-800">Units Sold</p>
@@ -343,7 +513,6 @@ export default function AccountsTab() {
               </CardContent>
             </Card>
 
-            {/* Avg Order Value */}
             <Card className="bg-gradient-to-br from-purple-100 to-purple-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-purple-800">Avg Order Value</p>
@@ -355,7 +524,6 @@ export default function AccountsTab() {
               </CardContent>
             </Card>
 
-            {/* Units / Order */}
             <Card className="bg-gradient-to-br from-teal-100 to-teal-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-teal-800">Units / Order</p>
@@ -364,7 +532,6 @@ export default function AccountsTab() {
               </CardContent>
             </Card>
 
-            {/* Revenue / Unit */}
             <Card className="bg-gradient-to-br from-yellow-100 to-yellow-200 border-0 shadow-md">
               <CardContent className="pt-5">
                 <p className="text-sm font-medium text-yellow-800">Revenue / Unit</p>
@@ -375,18 +542,12 @@ export default function AccountsTab() {
                 <p className="text-xs text-yellow-700 mt-1">Average</p>
               </CardContent>
             </Card>
-
           </div>
 
-
-          {/* 2) Performance Overview */}
+          {/* Performance Overview */}
           <div className="mb-6">
-            {/* 🌟 Performance Overview */}
             <h3 className="text-lg font-semibold mb-3">Performance Overview</h3>
-
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-
-              {/* Total Events */}
               <Card className="bg-gradient-to-br from-indigo-100 to-indigo-200 border-0 shadow-md">
                 <CardContent className="pt-5">
                   <div className="flex justify-between items-start">
@@ -400,7 +561,6 @@ export default function AccountsTab() {
                 </CardContent>
               </Card>
 
-              {/* Completed Orders */}
               <Card className="bg-gradient-to-br from-emerald-100 to-emerald-200 border-0 shadow-md">
                 <CardContent className="pt-5">
                   <div className="flex justify-between items-start">
@@ -414,7 +574,6 @@ export default function AccountsTab() {
                 </CardContent>
               </Card>
 
-              {/* Units Sold */}
               <Card className="bg-gradient-to-br from-amber-100 to-amber-200 border-0 shadow-md">
                 <CardContent className="pt-5">
                   <div className="flex justify-between items-start">
@@ -427,12 +586,10 @@ export default function AccountsTab() {
                   <p className="text-xs text-amber-700 mt-2">{completedOrders} orders</p>
                 </CardContent>
               </Card>
-
             </div>
-
           </div>
 
-          {/* 3) Top Products (cards) */}
+          {/* Top Products */}
           <div className="mb-6">
             <h3 className="text-lg font-semibold mb-3">Top Products</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -472,7 +629,7 @@ export default function AccountsTab() {
             </div>
           </div>
 
-          {/* 4) Charts */}
+          {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader><CardTitle>Sales Trend</CardTitle></CardHeader>
@@ -491,99 +648,57 @@ export default function AccountsTab() {
 
           <Card className="mt-6">
             <CardHeader><CardTitle>Profit by Product</CardTitle></CardHeader>
-            <CardContent className="w-[40%] mx-auto">
+            <CardContent className="w-[60%] mx-auto">
               <Pie data={pieChartData} />
             </CardContent>
           </Card>
 
-          {/* 🌿 Complete Product Rankings */}
+          {/* Complete Rankings */}
           <div className="mt-8">
             <h3 className="text-lg font-semibold mb-4">Complete Product Rankings</h3>
-
             <div className="space-y-3">
-              {productStats.length === 0 && (
-                <p className="text-sm text-muted-foreground">No sales to show.</p>
-              )}
-
+              {productStats.length === 0 && <p className="text-sm text-muted-foreground">No sales to show.</p>}
               {productStats.map((p, index) => {
                 const share = totalSales ? (p.revenue / totalSales) * 100 : 0;
                 const margin = p.revenue ? (p.profit / p.revenue) * 100 : 0;
                 const growth = productGrowth(p.name);
 
                 return (
-                  <Card
-                    key={p.name}
-                    className="border border-gray-200 shadow-sm hover:shadow-md transition-all rounded-xl p-4"
-                  >
+                  <Card key={p.name} className="border border-gray-200 shadow-sm hover:shadow-md transition-all rounded-xl p-4">
                     <div className="flex justify-between items-center">
-
-                      {/* Left Section: Rank & Product */}
                       <div className="flex items-start gap-4">
-                        {/* Rank Badge */}
                         <div className="flex items-center justify-center h-10 w-10 rounded-full bg-gray-100 font-semibold text-gray-700 text-sm">
                           #{index + 1}
                         </div>
 
-                        {/* Product Info */}
                         <div>
                           <p className="font-semibold text-base">{p.name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {p.units} units • {p.orders} orders
-                          </p>
+                          <p className="text-sm text-muted-foreground">{p.units} units • {p.orders} orders</p>
                         </div>
                       </div>
 
-                      {/* Right Stats Section */}
                       <div className="flex items-center gap-8 text-right">
-
-                        {/* Revenue */}
                         <div>
-                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end">
-                            <TrendingUp className="h-3 w-3 text-green-600" /> Revenue
-                          </p>
-                          <div className="flex items-center gap-1 justify-end font-semibold text-green-700">
-                            <IndianRupee className="h-5 w-5" />
-                            {formatINR(p.revenue)}
-                          </div>
-
+                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end"><TrendingUp className="h-3 w-3 text-green-600" /> Revenue</p>
+                          <div className="flex items-center gap-1 justify-end font-semibold text-green-700"><IndianRupee className="h-5 w-5" />{formatINR(p.revenue)}</div>
                         </div>
 
-                        {/* Margin */}
                         <div>
-                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end">
-                            <Percent className="h-3 w-3 text-blue-600" /> Margin
-                          </p>
-                          <p className="font-semibold text-blue-700">
-                            {margin.toFixed(1)}%
-                          </p>
+                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end"><Percent className="h-3 w-3 text-blue-600" /> Margin</p>
+                          <p className="font-semibold text-blue-700">{margin.toFixed(1)}%</p>
                         </div>
 
-                        {/* Growth */}
                         <div>
                           <p className="text-xs text-gray-500 flex items-center gap-1 justify-end">
-                            {growth >= 0 ? (
-                              <ArrowUpRight className="h-3 w-3 text-emerald-600" />
-                            ) : (
-                              <ArrowDownRight className="h-3 w-3 text-red-500" />
-                            )}
+                            {growth >= 0 ? (<ArrowUpRight className="h-3 w-3 text-emerald-600" />) : (<ArrowDownRight className="h-3 w-3 text-red-500" />)}
                             Growth
                           </p>
-                          <p
-                            className={`font-semibold ${growth >= 0 ? "text-emerald-700" : "text-red-700"
-                              }`}
-                          >
-                            {growth.toFixed(1)}%
-                          </p>
+                          <p className={`font-semibold ${growth >= 0 ? "text-emerald-700" : "text-red-700"}`}>{growth.toFixed(1)}%</p>
                         </div>
 
-                        {/* Share */}
                         <div>
-                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end">
-                            <TrendingUp className="h-3 w-3 text-purple-600" /> Share
-                          </p>
-                          <p className="font-semibold text-purple-700">
-                            {share.toFixed(1)}%
-                          </p>
+                          <p className="text-xs text-gray-500 flex items-center gap-1 justify-end"><TrendingUp className="h-3 w-3 text-purple-600" /> Share</p>
+                          <p className="font-semibold text-purple-700">{share.toFixed(1)}%</p>
                         </div>
 
                       </div>
@@ -594,53 +709,37 @@ export default function AccountsTab() {
             </div>
           </div>
 
-
-          {/* Recent Sales (compact) */}
+          {/* Recent Sales */}
           <h3 className="text-lg font-semibold mt-8 mb-3">Recent Sales</h3>
           <div className="space-y-3">
-            {events
-              .filter(event => event.type === 'sell')
-              .map(event => (
-                <Card key={event.id} className="border shadow-sm">
-                  <CardContent className="py-3">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <p className="font-semibold text-base">{event.name || 'Unnamed Product'}</p>
-                        <p className="text-sm text-muted-foreground">
-                          Sold on: {event.timestamp?.seconds ? new Date(event.timestamp.seconds * 1000).toLocaleDateString() : new Date(event.timestamp).toLocaleDateString()}
-                        </p>
-                      </div>
-
-                      <div className="text-right">
-                        {/* Quantity */}
-                        <p className="text-sm">
-                          Qty: <span className="font-semibold">{event.quantity}</span>
-                        </p>
-
-                        {/* Total */}
-                        <p className="text-sm flex items-center justify-end gap-1">
-                          Total:
-                          <span className="font-semibold flex items-center">
-                            <IndianRupee className="h-4 w-4" />
-                            {formatINR(Number(event.sellingPrice ?? 0) * Number(event.quantity ?? 0))}
-                          </span>
-                        </p>
-
-                        {/* Profit */}
-                        <p className="text-sm flex items-center justify-end gap-1">
-                          Profit:
-                          <span className="font-bold text-green-600 flex items-center">
-                            <IndianRupee className="h-4 w-4" />
-                            {formatINR(Number(event.profit ?? 0))}
-                          </span>
-                        </p>
-                      </div>
-
+            {events.filter(event => event.type === 'sell').map(event => (
+              <Card key={event.id} className="border shadow-sm">
+                <CardContent className="py-3">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="font-semibold text-base">{event.name || 'Unnamed Product'}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Sold on: {event.timestamp?.seconds ? new Date(event.timestamp.seconds * 1000).toLocaleDateString() : new Date(event.timestamp).toLocaleDateString()}
+                      </p>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
+
+                    <div className="text-right">
+                      <p className="text-sm">Qty: <span className="font-semibold">{event.quantity}</span></p>
+                      <p className="text-sm flex items-center justify-end gap-1">Total:
+                        <span className="font-semibold flex items-center"><IndianRupee className="h-4 w-4" />{formatINR(Number(event.sellingPrice ?? 0) * Number(event.quantity ?? 0))}</span>
+                      </p>
+                      <p className="text-sm flex items-center justify-end gap-1">Profit:
+                        <span className="font-bold text-green-600 flex items-center"><IndianRupee className="h-4 w-4" />{formatINR(Number(event.profit ?? 0))}</span>
+                      </p>
+                    </div>
+
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
+
+
         </CardContent>
       </Card>
     </div>
