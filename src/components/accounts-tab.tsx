@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, BarChart3, CheckCircle, Package, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, IndianRupee } from 'lucide-react';
+import { CalendarIcon, BarChart3, CheckCircle, Package, TrendingUp, Percent, ArrowUpRight, ArrowDownRight, IndianRupee, ShoppingBag } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -57,6 +57,13 @@ export default function AccountsTab() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiLanguage, setAiLanguage] = useState<'en' | 'hi' | 'kn'>('en');
+
+  const rankGradients = [
+    "from-yellow-400 to-yellow-600",  // Top 1 – Gold
+    "from-gray-300 to-gray-500",      // Top 2 – Silver
+    "from-amber-600 to-amber-800",    // Top 3 – Bronze
+  ];
+
 
   // months dropdown
   useEffect(() => {
@@ -387,97 +394,97 @@ export default function AccountsTab() {
               </Button>
             </div>
           </div>
-{/* AI Summary — Improved Chat Assistant UI */}
-<div className="mt-12 mb-2">
-  <div className="flex items-center gap-3 mb-4">
-    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 
+          {/* AI Summary — Improved Chat Assistant UI */}
+          <div className="mt-12 mb-2">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 
                     text-white flex items-center justify-center shadow-md">
-      🤖
-    </div>
-    <h3 className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 
+                🤖
+              </div>
+              <h3 className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 
                    bg-clip-text text-transparent">
-      AI Assistant Summary
-    </h3>
-  </div>
-
-  <div className="flex gap-4 items-start">
-
-    {/* Right side - Chat messages container */}
-    <div className="flex-1 space-y-3">
-
-      {/* Loader bubble */}
-      {aiLoading && (
-        <div className="flex justify-start animate-fadeIn">
-          <div className="max-w-[75%] bg-white/80 backdrop-blur-sm border border-gray-200 
-                          p-4 rounded-2xl shadow-sm">
-            <div className="flex gap-2">
-              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce" />
-              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-150" />
-              <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-300" />
+                AI Assistant Summary
+              </h3>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Error bubble */}
-      {aiError && (
-        <div className="flex justify-start animate-fadeIn">
-          <div className="max-w-[75%] bg-red-50 border border-red-200 p-4 
+            <div className="flex gap-4 items-start">
+
+              {/* Right side - Chat messages container */}
+              <div className="flex-1 space-y-3">
+
+                {/* Loader bubble */}
+                {aiLoading && (
+                  <div className="flex justify-start animate-fadeIn">
+                    <div className="max-w-[75%] bg-white/80 backdrop-blur-sm border border-gray-200 
+                          p-4 rounded-2xl shadow-sm">
+                      <div className="flex gap-2">
+                        <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce" />
+                        <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-150" />
+                        <div className="h-2 w-2 bg-gray-400 rounded-full animate-bounce delay-300" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Error bubble */}
+                {aiError && (
+                  <div className="flex justify-start animate-fadeIn">
+                    <div className="max-w-[75%] bg-red-50 border border-red-200 p-4 
                           rounded-2xl text-sm text-red-700 shadow-sm">
-            ❌ {aiError}
-          </div>
-        </div>
-      )}
+                      ❌ {aiError}
+                    </div>
+                  </div>
+                )}
 
-      {/* AI Summary bubble */}
-      {aiSummary && (
-        <div className="flex justify-start animate-fadeIn">
-          <div className="max-w-[75%] bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-md 
+                {/* AI Summary bubble */}
+                {aiSummary && (
+                  <div className="flex justify-start animate-fadeIn">
+                    <div className="max-w-[75%] bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-md 
                           border border-gray-200 transition-all">
 
-            {/* Bullet points */}
-            <div className="space-y-3">
-              {aiSummary.summaryPoints.map((p, i) => (
-                <div key={i} className="flex items-start gap-3 text-sm leading-relaxed">
-                  <span className="mt-1 h-2 w-2 bg-purple-500 rounded-full flex-shrink-0"></span>
-                  {p}
-                </div>
-              ))}
-            </div>
+                      {/* Bullet points */}
+                      <div className="space-y-3">
+                        {aiSummary.summaryPoints.map((p, i) => (
+                          <div key={i} className="flex items-start gap-3 text-sm leading-relaxed">
+                            <span className="mt-1 h-2 w-2 bg-purple-500 rounded-full flex-shrink-0"></span>
+                            {p}
+                          </div>
+                        ))}
+                      </div>
 
-            {/* Final message */}
-            <div className="mt-4 text-sm text-gray-500 border-t pt-3">
-              {aiSummary.overallMessage}
-            </div>
+                      {/* Final message */}
+                      <div className="mt-4 text-sm text-gray-500 border-t pt-3">
+                        {aiSummary.overallMessage}
+                      </div>
 
-            {/* Actions */}
-            <div className="mt-5 flex gap-3">
-              <Button size="sm" className="shadow-sm" onClick={copySummary}>
-                Copy
-              </Button>
-              <Button size="sm" variant="outline" className="shadow-sm" disabled={aiLoading}
-                onClick={callAiSummary}>
-                Regenerate
-              </Button>
+                      {/* Actions */}
+                      <div className="mt-5 flex gap-3">
+                        <Button size="sm" className="shadow-sm" onClick={copySummary}>
+                          Copy
+                        </Button>
+                        <Button size="sm" variant="outline" className="shadow-sm" disabled={aiLoading}
+                          onClick={callAiSummary}>
+                          Regenerate
+                        </Button>
 
-            </div>
-          </div>
-        </div>
-      )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-      {/* Empty state bubble */}
-      {!aiLoading && !aiSummary && !aiError && (
-        <div className="flex justify-start animate-fadeIn">
-          <div className="max-w-[75%] bg-gray-50 border border-gray-200 p-4 rounded-2xl shadow-sm 
+                {/* Empty state bubble */}
+                {!aiLoading && !aiSummary && !aiError && (
+                  <div className="flex justify-start animate-fadeIn">
+                    <div className="max-w-[75%] bg-gray-50 border border-gray-200 p-4 rounded-2xl shadow-sm 
                           text-sm text-gray-500">
-            No summary yet. Click <strong>Generate Summary</strong> to get a simple explanation 
-            for the artisan.
+                      No summary yet. Click <strong>Generate Summary</strong> to get a simple explanation
+                      for the artisan.
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
-  </div>
-</div>
 
 
 
@@ -597,35 +604,67 @@ export default function AccountsTab() {
               {topProducts.map((p, idx) => {
                 const marketShare = totalSales ? (p.revenue / (totalSales || 1)) * 100 : 0;
                 const growth = productGrowth(p.name);
+
                 return (
-                  <Card key={p.name} className="p-4">
+                  <Card
+                    key={p.name}
+                    className={`
+        p-4 rounded-2xl bg-white dark:bg-neutral-900
+        shadow-md hover:shadow-xl
+        border border-transparent hover:border-indigo-500/40
+        transition-all duration-300 hover:-translate-y-1
+        animate-fadeSlide
+      `}
+                  >
+
+                    {/* Header */}
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="text-sm text-muted-foreground">Top {idx + 1}</div>
-                        <div className="font-semibold text-lg">{p.name}</div>
-                        <div className="text-sm text-muted-foreground">{p.units} units • {p.orders} orders</div>
+                        {/* Rank Badge */}
+                        <div
+                          className={`
+              text-xs px-2 py-0.5 rounded-full w-fit
+              bg-gradient-to-r ${rankGradients[idx] ?? "from-indigo-500 to-rose-400"}
+              text-white shadow-sm
+            `}
+                        >
+                          Top {idx + 1}
+                        </div>
+
+                        <div className="font-semibold text-xl mt-3">{p.name}</div>
+
+                        {/* Icons row */}
+                        <div className="text-sm text-muted-foreground flex items-center gap-3 mt-1">
+                          <span className="flex items-center gap-1">
+                            <Package className="w-4 h-4 text-indigo-500" />
+                            {p.units} units
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <ShoppingBag className="w-4 h-4 text-rose-500" />
+                            {p.orders} orders
+                          </span>
+                        </div>
                       </div>
+
+                      {/* Revenue */}
                       <div className="text-right">
-                        <div className="flex items-center justify-end gap-1 text-lg font-bold text-green-700">
-                          <IndianRupee className="h-5 w-5" />
+                        <div className="flex items-center justify-end gap-1 text-xl font-bold
+            bg-gradient-to-r from-indigo-500 to-rose-400 text-transparent bg-clip-text"
+                        >
+                          <IndianRupee className="h-5 w-5 text-indigo-500 dark:text-indigo-300" />
                           {formatINR(p.revenue)}
                         </div>
-                        <div className="text-sm text-muted-foreground">{marketShare.toFixed(1)}% share</div>
+                        <div className="text-xs text-muted-foreground">
+                          {marketShare.toFixed(1)}% share
+                        </div>
                       </div>
                     </div>
 
-                    <div className="mt-3">
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <div>Growth</div>
-                        <div>{growth >= 0 ? `+${growth.toFixed(1)}%` : `${growth.toFixed(1)}%`}</div>
-                      </div>
-                      <div className="w-full h-2 bg-gray-200 rounded mt-2 relative">
-                        <div style={{ width: `${Math.min(Math.max(marketShare, 0), 100)}%` }} className="h-2 rounded bg-gradient-to-r from-indigo-500 to-rose-400" />
-                      </div>
-                    </div>
+                    
                   </Card>
                 );
               })}
+
             </div>
           </div>
 
@@ -648,7 +687,7 @@ export default function AccountsTab() {
 
           <Card className="mt-6">
             <CardHeader><CardTitle>Profit by Product</CardTitle></CardHeader>
-            <CardContent className="w-[60%] mx-auto">
+            <CardContent className="w-[40%] mx-auto">
               <Pie data={pieChartData} />
             </CardContent>
           </Card>

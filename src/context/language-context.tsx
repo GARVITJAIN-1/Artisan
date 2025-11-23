@@ -15,9 +15,10 @@ type Language = 'en' | 'hi' | 'kn';
 interface LanguageContextType {
   language: Language;
   setLanguage: (language: Language) => void;
-  t: (key: string, fallback?: string) => string;
+  t: (key: string, vars?: Record<string, any>, fallback?: string) => string;
   ready: boolean;
 }
+
 
 const translations: Record<string, any> = {
   en,
@@ -53,8 +54,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLanguageState(lang);
   };
 
-  const t = (key: string, fallback = ''): string => {
+  const t = (key: string, vars?: Record<string, any>, fallback = ''): string => {
     if (!messages) return fallback || key;
+  
+    // Find the translation value using dot notation
     const keys = key.split('.');
     let cur: any = messages;
     for (const k of keys) {
@@ -64,8 +67,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         return fallback || key;
       }
     }
-    return typeof cur === 'string' ? cur : fallback || key;
+  
+    // If value is not a string, return fallback
+    if (typeof cur !== 'string') return fallback || key;
+  
+    // Interpolate variables
+    if (vars && typeof vars === 'object') {
+      Object.entries(vars).forEach(([vKey, vVal]) => {
+        cur = cur.replaceAll(`{${vKey}}`, String(vVal));
+      });
+    }
+  
+    return cur;
   };
+  
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t, ready }}>
