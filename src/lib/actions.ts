@@ -66,6 +66,48 @@ export async function summarizePricesAction(materials: Material[]) {
   }
 }
 
+
+export async function getEnhancementIdeasAction(
+  productName: string,
+  productDescription: string,
+  language: string = "en",
+  languageLabel?: string,
+  logoUrl?: string
+) {
+  try {
+    // Default language label mapping
+    const languageLabelMap: Record<string, string> = {
+      en: "English",
+      hi: "Hindi",
+      kn: "Kannada",
+    };
+
+    const finalLanguageLabel =
+      languageLabel || languageLabelMap[language] || "English";
+
+    // Default logo path (DEV ENVIRONMENT ONLY)
+    const DEFAULT_LOGO_PATH =
+      "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png"; 
+    // Replace with '/artisan-logo.png' in production
+
+    const result = await getEnhancementIdeas({
+      productName,
+      productDescription,
+      language,
+      languageLabel: finalLanguageLabel,
+      logoUrl: logoUrl || DEFAULT_LOGO_PATH,
+    });
+
+    return { ideas: result.ideas };
+  } catch (error) {
+    console.error(error);
+    const errorMessage =
+      error instanceof Error ? error.message : "An unknown error occurred";
+    return {
+      error: `Failed to generate enhancement ideas: ${errorMessage}`,
+    };
+  }
+}
 // getPriceSuggestionAction - accepts both old signature and new object payload
 export async function getPriceSuggestionAction(
   arg1: string | { product: string; currency: string; language?: string; languageLabel?: string; logoUrl?: string },
@@ -199,47 +241,6 @@ export async function findEventsAction(payload: {
 
 
 
-export async function getEnhancementIdeasAction(
-  productName: string,
-  productDescription: string,
-  language: string = "en",
-  languageLabel?: string,
-  logoUrl?: string
-) {
-  try {
-    // Default language label mapping
-    const languageLabelMap: Record<string, string> = {
-      en: "English",
-      hi: "Hindi",
-      kn: "Kannada",
-    };
-
-    const finalLanguageLabel =
-      languageLabel || languageLabelMap[language] || "English";
-
-    // Default logo path (DEV ENVIRONMENT ONLY)
-    const DEFAULT_LOGO_PATH =
-      "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png"; 
-    // Replace with '/artisan-logo.png' in production
-
-    const result = await getEnhancementIdeas({
-      productName,
-      productDescription,
-      language,
-      languageLabel: finalLanguageLabel,
-      logoUrl: logoUrl || DEFAULT_LOGO_PATH,
-    });
-
-    return { ideas: result.ideas };
-  } catch (error) {
-    console.error(error);
-    const errorMessage =
-      error instanceof Error ? error.message : "An unknown error occurred";
-    return {
-      error: `Failed to generate enhancement ideas: ${errorMessage}`,
-    };
-  }
-}
 
 
 export async function getTrendingProductsAction(

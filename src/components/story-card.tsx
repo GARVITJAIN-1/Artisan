@@ -57,7 +57,7 @@ export function StoryCard({ story }: StoryCardProps) {
 
   return (
     // ## Updated Card Style ##
-    <Card className="overflow-hidden transition-all duration-300 hover:shadow-2xl bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg group">
+    <Card className="overflow-hidden transition-all duration-300 hover:shadow-2xl bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg group mb-8">
       {story.imageUrl && (
         <Link href={`/artconnect/stories/${story.id}`} className="block">
           <div className="aspect-video w-full overflow-hidden">

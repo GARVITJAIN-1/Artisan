@@ -24,6 +24,14 @@ export type EnhancementIdea = {
     title: string;
     description: string;
     googleSearchQuery: string;
+    suggestedPrice: string;
+    platform: string;
+    platformSearchQuery: string;
+    demand: string;
+    rating: number;
+    reviewCount: number;
+    insight: string;
+    imageResults?: any[];
 }
 
 export type GrowthTip = {
@@ -40,7 +48,15 @@ export type Scheme = {
 export type TrendingProduct = {
     name: string;
     description: string;
-    imageUrl: string;
+    googleSearchQuery: string; // Add this line
+    suggestedPrice: string;
+    platform: string;
+    platformSearchQuery: string;
+    demand: string;
+    rating: number;
+    reviewCount: number;
+    insight: string;
+    imageResults?: any[]; // Add this line
 }
 
 

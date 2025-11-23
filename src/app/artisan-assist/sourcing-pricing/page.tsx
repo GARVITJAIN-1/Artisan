@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useTransition, useEffect } from "react";
 import type { Place } from "@/lib/types";
@@ -29,11 +29,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, MapPin, Search, Store, BadgeIndianRupee } from "lucide-react";
+import { Loader2, MapPin, Search, Store, BadgeIndianRupee, ExternalLink } from "lucide-react";
 import { getPriceSuggestionAction, findPlacesAction } from "@/lib/actions";
+import { getMaterialPricesAction } from "@/lib/actions/get-material-prices";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/context/language-context";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 // Default values
 const defaultProductToSell = "handmade ceramic mugs";
@@ -47,38 +50,17 @@ const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
 // -----------------------------------------
 const DEMO_PLACES: Place[] = [
   {
-    name: "Good Earth",
+    name: "Shiv Art Gallery & Art Material Shop",
     address:
-      "C-88, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+      "Kedla Palace, Shop No.1, Near Hanuman Mandir, Kalwar Road, Jhotwara, Jaipur, Rajasthan 302012",
   },
   {
-    name: "Anokhi Cafe & Store",
+    name: "The Art Store Jaipur",
     address:
-      "C-11, 2nd Floor, KK Square, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
-  },
-  {
-    name: "Fabindia",
-    address: "8, Sardar Patel Rd, Civil Lines, Jaipur, Rajasthan 302001",
-  },
-  {
-    name: "Hot Pink",
-    address:
-      "170, Civil Lines, Behind Rajmahal Palace, Jaipur, Rajasthan 302006",
-  },
-  {
-    name: "Neerja International Inc.",
-    address:
-      "B-2, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
-  },
-  {
-    name: "Rajasthan Handicrafts Emporium",
-    address: "C-2, Ashok Marg, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
-  },
-  {
-    name: "Kripal Kumbh",
-    address: "P-1, Bhawani Singh Rd, Rambagh, Jaipur, Rajasthan 302015",
+      "Shop no. 23, Ground Floor, Amrit Kalash Market, Chitrakoot, Vaishali Nagar, Jaipur, Rajasthan 302021",
   },
 ];
+
 
 // ----------------------------------------------------
 
@@ -88,8 +70,9 @@ export default function SourcingPricingPage() {
 
   const [isFindingPlaces, startFindingPlaces] = useTransition();
   const [isSuggestingPrice, startSuggestingPrice] = useTransition();
+  const [isFetchingPrices, startFetchingPrices] = useTransition();
 
-  const [sourcingMode, setSourcingMode] = useState<"sell" | "buy">("sell");
+  const [sourcingMode, setSourcingMode] = useState<"sell" | "buy">("buy");
   const [city, setCity] = useState<string>("Jaipur");
   const [productToSell, setProductToSell] =
     useState<string>(defaultProductToSell);
@@ -99,6 +82,8 @@ export default function SourcingPricingPage() {
 
   const [places, setPlaces] = useState<Place[]>(DEMO_PLACES);
   const [priceSuggestion, setPriceSuggestion] = useState<any>(null);
+  const [materialPrices, setMaterialPrices] = useState<any[]>([]);
+
 
   const [searchPerformed, setSearchPerformed] = useState(false);
 
@@ -129,6 +114,20 @@ export default function SourcingPricingPage() {
     // Clear table + price before search
     setPlaces([]);
     setPriceSuggestion(null);
+    setMaterialPrices([]);
+
+    // --- Fetch Material Prices (if in buy mode) ---
+    if (sourcingMode === 'buy') {
+      startFetchingPrices(async () => {
+          const priceResult = await getMaterialPricesAction(materialToBuy, currency);
+          if ((priceResult as any).error) {
+              console.error("Error fetching material prices:", (priceResult as any).error);
+              setMaterialPrices([]);
+          } else if ((priceResult as any).prices) {
+              setMaterialPrices((priceResult as any).prices);
+          }
+      });
+    }
 
     startFindingPlaces(async () => {
       // If selling → get price suggestion
@@ -180,20 +179,23 @@ export default function SourcingPricingPage() {
   // -----------------------------------------
   const TablePlaceholder = () => (
     <TableRow>
-      <TableCell colSpan={3} className="h-[400px]">
+      <TableCell colSpan={3} className="h-64">
         <div className="flex flex-col items-center justify-center h-full gap-2 text-stone-500">
           {isFindingPlaces ? (
             <>
               <Loader2 className="h-10 w-10 animate-spin text-amber-600" />
-              <p className="font-medium text-stone-600">
-                {t("sourcingPricingPage.searchingPlaces", city )}
+              <p className="font-medium text-stone-600 mt-2">
+                {t("sourcingPricingPage.searchingPlaces", { city })}
               </p>
             </>
           ) : (
             <>
               <Store className="h-12 w-12" />
-              <p className="font-medium">
-                {t("sourcingPricingPage.noPlacesFound")}
+              <p className="font-medium mt-2">
+                {t("sourcingPricingPage.noShopsFound")}
+              </p>
+              <p className="text-sm text-stone-500">
+                {t("sourcingPricingPage.tryDifferentSearch")}
               </p>
             </>
           )}
@@ -201,6 +203,12 @@ export default function SourcingPricingPage() {
       </TableCell>
     </TableRow>
   );
+
+  const eCommerceSites = [
+    { name: 'Amazon', url: `https://www.amazon.in/s?k=${encodeURIComponent(materialToBuy)}` },
+    { name: 'Flipkart', url: `https://www.flipkart.com/search?q=${encodeURIComponent(materialToBuy)}` },
+    { name: 'Indiamart', url: `https://dir.indiamart.com/search.mp?ss=${encodeURIComponent(materialToBuy)}` },
+  ];
 
   return (
     <div className="flex-grow p-4 md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50">
@@ -224,7 +232,7 @@ export default function SourcingPricingPage() {
                 </Label>
 
                 <RadioGroup
-                  defaultValue="sell"
+                  defaultValue="buy"
                   value={sourcingMode}
                   onValueChange={(value) =>
                     setSourcingMode(value as "sell" | "buy")
@@ -258,7 +266,7 @@ export default function SourcingPricingPage() {
             </div>
 
             {/* Product/Material */}
-            <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
               {sourcingMode === "sell" ? (
                 <>
                   <div className="grid w-full flex-1 gap-1.5">
@@ -297,7 +305,7 @@ export default function SourcingPricingPage() {
                 onClick={handleFindPlaces}
                 className="bg-gradient-to-r from-amber-500 to-rose-600 text-white"
               >
-                {isFindingPlaces ? (
+                {isFindingPlaces || isFetchingPrices ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
                   <Search className="mr-2 h-4 w-4" />
@@ -329,6 +337,50 @@ export default function SourcingPricingPage() {
             </Card>
           )}
 
+          {/* E-commerce links for "Buy" mode */}
+          {sourcingMode === 'buy' && searchPerformed && (
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-stone-800 mb-3">
+                Buy Raw Materials Online
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {eCommerceSites.map((site) => {
+                    const priceInfo = materialPrices.find(p => p.platform.toLowerCase() === site.name.toLowerCase());
+
+                    return (
+                        <a key={site.name} href={site.url} target="_blank" rel="noopener noreferrer" className="block">
+                            <Card className="hover:border-amber-500 hover:shadow-md transition-all h-full flex flex-col">
+                                <CardHeader className="flex flex-row items-center justify-between p-4">
+                                    <CardTitle className="text-base font-medium text-stone-800">{site.name}</CardTitle>
+                                    <ExternalLink className="h-4 w-4 text-stone-500" />
+                                </CardHeader>
+                                <CardContent className="p-4 pt-0 flex-grow flex flex-col justify-end">
+                                    {isFetchingPrices ? (
+                                        <div className="space-y-2">
+                                            <Skeleton className="h-6 w-24 bg-stone-200/80" />
+                                            <Skeleton className="h-4 w-16 bg-stone-200/80" />
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <p className="text-lg font-semibold text-amber-700">
+                                                {priceInfo?.averagePrice || 'Not available'}
+                                            </p>
+                                            <p className="text-xs text-stone-500 mt-1">Avg. price</p>
+                                        </>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </a>
+                    )
+                })}
+              </div>
+              <Separator className="my-6" />
+              <h3 className="text-lg font-semibold text-stone-800 mb-3">
+                Find Local Shops
+              </h3>
+            </div>
+          )}
+
           {/* Results Table */}
           <ScrollArea className="h-[450px] border rounded-md">
             <Table>
@@ -348,7 +400,7 @@ export default function SourcingPricingPage() {
                 ) : (
                   places.map((place, idx) => (
                     <TableRow key={idx} className="hover:bg-amber-50">
-                      <TableCell>{place.name}</TableCell>
+                      <TableCell className="font-medium">{place.name}</TableCell>
                       <TableCell>{place.address}</TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -360,7 +412,7 @@ export default function SourcingPricingPage() {
                           <a
                             target="_blank"
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                              place.address
+                              `${place.name}, ${place.address}`
                             )}`}
                           >
                             <MapPin className="mr-2 h-4 w-4" />

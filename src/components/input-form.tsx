@@ -1,20 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import * as z from "zod";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -22,6 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -29,31 +22,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UploadCloud, Languages, Sparkles, LoaderCircle } from "lucide-react";
-import Image from "next/image";
+import { Loader2 } from "lucide-react";
+import { Card, CardContent } from "./ui/card";
 
+// ## Increased character limit for prompt and added brand name ##
 export const inputSchema = z.object({
-  image: z
-    .custom<FileList>()
-    .refine((files) => files?.length === 1, "Product photo is required.")
-    .transform((files) => files[0]),
-  language: z.string().min(1, "Please select a language."),
-  prompt: z.string().optional(),
+  image: z.any().refine((file) => file instanceof File, "Image is required."),
+  prompt: z
+    .string()
+    .min(1, "Prompt is required.")
+    .max(500, "Prompt must be 500 characters or less."), // Increased limit
+  language: z.string().min(1, "Language is required."),
+  brandName: z.string().optional(),
+  style: z.string().min(1, "Style is required."),
 });
 
-type InputFormProps = {
+interface InputFormProps {
   onSubmit: (data: z.infer<typeof inputSchema>) => void;
   isLoading: boolean;
   loadingMessage: string;
-};
+}
 
-const languages = [
-  { value: "English", label: "English" },
-  { value: "Hindi", label: "Hindi (हिन्दी)" },
-  { value: "Bengali", label: "Bengali (বাংলা)" },
-  { value: "Tamil", label: "Tamil (தமிழ்)" },
-  { value: "Marathi", label: "Marathi (मराठी)" },
-  { value: "Telugu", label: "Telugu (తెలుగు)" },
+const styleOptions = [
+  "Modern",
+  "Traditional",
+  "Elegant",
+  "Minimalist",
+  "Vibrant",
+  "Earthy",
 ];
 
 export default function InputForm({
@@ -61,167 +57,165 @@ export default function InputForm({
   isLoading,
   loadingMessage,
 }: InputFormProps) {
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-
   const form = useForm<z.infer<typeof inputSchema>>({
     resolver: zodResolver(inputSchema),
     defaultValues: {
-      language: "English",
       prompt: "",
+      language: "en",
+      brandName: "",
+      style: "Modern",
     },
   });
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   return (
-    // ## Updated Card Style ##
-    <Card className="max-w-2xl mx-auto border-2 border-dashed border-amber-300/50 shadow-lg bg-white/70 backdrop-blur-lg">
-      <CardHeader>
-        {/* ## Updated Header Colors ## */}
-        <CardTitle className="font-headline text-2xl text-amber-700">
-          Describe Your Product
-        </CardTitle>
-        <CardDescription className="font-body text-stone-600">
-          Provide a photo and some details to get started.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Card className="max-w-2xl mx-auto bg-white/80 backdrop-blur-sm shadow-lg">
+      <CardContent className="p-6 md:p-8">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* ## File Upload Field ## */}
             <FormField
               control={form.control}
               name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-headline text-lg text-stone-700">
-                    Product Photo
+                  <FormLabel className="font-body text-stone-700 font-semibold">
+                    Product Image
                   </FormLabel>
                   <FormControl>
-                    {/* ## Updated Upload Box ## */}
-                    <div className="relative border-2 border-dashed border-stone-300/80 rounded-lg p-4 text-center hover:border-amber-500 transition-colors cursor-pointer bg-stone-50/50">
-                      <Input
-                        type="file"
-                        accept="image/*"
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        onChange={(e) => {
-                          field.onChange(e.target.files);
-                          handleImageChange(e);
-                        }}
-                      />
-                      <div className="flex flex-col items-center justify-center space-y-2 text-stone-500">
-                        {imagePreview ? (
-                          <Image
-                            src={imagePreview}
-                            alt="Product preview"
-                            width={150}
-                            height={150}
-                            className="rounded-md object-cover h-36 w-36"
-                          />
-                        ) : (
-                          <>
-                            {/* ## Updated Icon Color ## */}
-                            <UploadCloud className="w-12 h-12 text-amber-600" />
-                            <p className="font-body">
-                              <span className="text-amber-600 font-semibold">
-                                Click to upload
-                              </span>{" "}
-                              or drag and drop
-                            </p>
-                            <p className="text-xs">PNG, JPG, or WEBP</p>
-                          </>
-                        )}
-                      </div>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        field.onChange(e.target.files ? e.target.files[0] : null)
+                      }
+                      className="file:text-stone-700"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Upload an image of your product.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* ## Prompt Field ## */}
+            <FormField
+              control={form.control}
+              name="prompt"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="font-body text-stone-700 font-semibold">
+                    Describe your product
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., A handcrafted ceramic mug, painted with a floral design."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    The more details you provide, the better the result.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {/* ## Brand Name Field ## */}
+            <FormField
+              control={form.control}
+              name="brandName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="font-body text-stone-700 font-semibold">
+                    Brand/Company Name (Optional)
+                  </FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Artisan Creations" {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    Your brand name will be incorporated into the generated
+                    images.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {/* ## Style Selection ## */}
+            <FormField
+              control={form.control}
+              name="style"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel className="font-body text-stone-700 font-semibold">
+                    Choose a Style
+                  </FormLabel>
+                  <FormControl>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                      {styleOptions.map((style) => (
+                        <Card
+                          key={style}
+                          onClick={() => field.onChange(style)}
+                          className={`cursor-pointer transition-colors text-center ${
+                            field.value === style
+                              ? "bg-amber-100 border-amber-500 ring-2 ring-amber-500"
+                              : "hover:bg-amber-50 bg-white border"
+                          }`}
+                        >
+                          <div className="p-4">
+                            <span className="font-body text-stone-800">
+                              {style}
+                            </span>
+                          </div>
+                        </Card>
+                      ))}
                     </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="language"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="font-headline text-lg flex items-center gap-2 text-stone-700">
-                      <Languages className="w-5 h-5" /> Post Language
-                    </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        {/* ## Updated Select Style ## */}
-                        <SelectTrigger className="font-body bg-white/50 border-stone-300 focus:ring-amber-500">
-                          <SelectValue placeholder="Select a language" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent className="bg-white/90 backdrop-blur-lg border-stone-200">
-                        {languages.map((lang) => (
-                          <SelectItem
-                            key={lang.value}
-                            value={lang.value}
-                            className="font-body hover:bg-amber-50/50"
-                          >
-                            {lang.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
+            {/* ## Language Selection ## */}
             <FormField
               control={form.control}
-              name="prompt"
+              name="language"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-headline text-lg text-stone-700">
-                    What's special about this item? (Optional)
+                  <FormLabel className="font-body text-stone-700 font-semibold">
+                    Language for post
                   </FormLabel>
-                  <FormControl>
-                    {/* ## Updated Textarea Style ## */}
-                    <Textarea
-                      placeholder="e.g., Made from recycled materials, a family tradition, perfect for weddings..."
-                      className="resize-none font-body bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
-                      {...field}
-                    />
-                  </FormControl>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a language" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="en">English</SelectItem>
+                      <SelectItem value="hi">Hindi</SelectItem>
+                      <SelectItem value="kn">Kannada</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            {/* ## Updated CTA Button ## */}
             <Button
               type="submit"
-              className="w-full text-lg py-6 font-headline bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all"
-              size="lg"
               disabled={isLoading}
+              className="w-full bg-amber-600 hover:bg-amber-700 text-white"
             >
               {isLoading ? (
                 <>
-                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   {loadingMessage}
                 </>
               ) : (
-                <>
-                  <Sparkles className="mr-2 h-5 w-5" />
-                  Create My Post
-                </>
+                "Generate Marketing Assets"
               )}
             </Button>
           </form>

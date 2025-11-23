@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useEffect } from "react";
 import type { z } from "zod";
@@ -9,9 +9,6 @@ import { fileToDataUri } from "@/lib/utils";
 import InputForm, { inputSchema } from "./input-form";
 import OutputDisplay from "./output-display";
 import { GeneratedOutput } from "./types";
-
-const THEME_1 = "Earthy & Rustic";
-const THEME_2 = "Clean & Modern";
 
 const loadingMessages = [
   "Designing your posters...",
@@ -47,18 +44,22 @@ export default function ArtisanAssistPage() {
         generateMultiPlatformText({
           productDescription: data.prompt || "A beautiful handcrafted product.",
           languagePreference: data.language,
+          brandName: data.brandName,
         }),
         generateImageSets({
           userImage: imageUri,
-          theme1: THEME_1,
-          theme2: THEME_2,
+          theme: data.style,
           optionalPrompt: data.prompt,
+          brandName: data.brandName,
         }),
       ]);
 
+      // ## FIX: Correctly structure the designSets array ##
       const designSets = [
-        { theme: THEME_1, images: imageResult.imageSet1 },
-        { theme: THEME_2, images: imageResult.imageSet2 },
+        {
+          theme: data.style, // The theme for this set
+          images: imageResult.images, // The array of image URLs
+        },
       ];
 
       setOutput({ textOutputs: textResult, designSets });
@@ -85,7 +86,6 @@ export default function ArtisanAssistPage() {
     // Page inherits the gradient background from the layout
     <div className="container mx-auto px-4 py-8 md:py-12">
       <header className="text-center mb-8 md:mb-12">
-        {/* ## Updated Header Colors ## */}
         <h1 className="font-headline text-4xl md:text-6xl font-bold text-amber-700">
           Marketing Studio
         </h1>

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Carousel,
   CarouselContent,
@@ -11,31 +11,30 @@ import {
   CarouselNext,
   CarouselPrevious,
   type CarouselApi,
-} from "@/components/ui/carousel";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+} from '@/components/ui/carousel';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 import {
   Copy,
   Download,
-  Share2,
   Facebook,
   Instagram,
   MessageSquare,
   RotateCcw,
-} from "lucide-react";
-import { DesignSet, GeneratedOutput } from "./types";
+} from 'lucide-react';
+import { GeneratedOutput } from './types';
 
 type OutputDisplayProps = {
   data: GeneratedOutput;
   onReset: () => void;
 };
 
-type SocialPlatform = "instagram" | "facebook" | "whatsapp" | "general";
+type SocialPlatform = 'instagram' | 'facebook' | 'whatsapp';
 
 export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
   const [api, setApi] = useState<CarouselApi>();
   const [currentSetIndex, setCurrentSetIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<SocialPlatform>("instagram");
+  const [activeTab, setActiveTab] = useState<SocialPlatform>('instagram');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -45,14 +44,14 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
       setCurrentSetIndex(api.selectedScrollSnap());
     };
 
-    api.on("select", handleSelect);
+    api.on('select', handleSelect);
     return () => {
-      api.off("select", handleSelect);
+      api.off('select', handleSelect);
     };
   }, [api]);
 
-  const currentDesignSet: DesignSet | undefined =
-    data.designSets[currentSetIndex];
+  // Simplified data access
+  const currentDesignSet = data.designSets[currentSetIndex];
 
   const socialContent = {
     instagram: data.textOutputs.instagram,
@@ -64,16 +63,16 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
     socialContent[activeTab]?.caption ||
     socialContent[activeTab]?.post ||
     socialContent[activeTab]?.message ||
-    "";
+    '';
   const currentHashtags = socialContent[activeTab]?.hashtags
-    ? socialContent[activeTab].hashtags.join(" ")
-    : "";
+    ? socialContent[activeTab].hashtags.join(' ')
+    : '';
 
   const handleCopy = () => {
     const textToCopy = `${currentText}\n\n${currentHashtags}`;
     navigator.clipboard.writeText(textToCopy.trim());
     toast({
-      title: "Copied to clipboard!",
+      title: 'Copied to clipboard!',
       description: `Your ${activeTab} content is ready to be pasted.`,
     });
   };
@@ -81,16 +80,16 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
   const handleDownload = async () => {
     if (!currentDesignSet) return;
     toast({
-      title: "Starting download...",
+      title: 'Starting download...',
       description: `Downloading ${currentDesignSet.images.length} images.`,
     });
     for (const [index, imageUrl] of currentDesignSet.images.entries()) {
       try {
         const response = await fetch(imageUrl);
         const blob = await response.blob();
-        const link = document.createElement("a");
+        const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `${currentDesignSet.theme.replace(/\s/g, "")}${
+        link.download = `${currentDesignSet.theme.replace(/\s/g, '')}${
           index + 1
         }.png`;
         document.body.appendChild(link);
@@ -98,10 +97,10 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
         document.body.removeChild(link);
         URL.revokeObjectURL(link.href);
       } catch (error) {
-        console.error("Download failed for image:", imageUrl, error);
+        console.error('Download failed for image:', imageUrl, error);
         toast({
-          variant: "destructive",
-          title: "Download failed",
+          variant: 'destructive',
+          title: 'Download failed',
           description: `Could not download image ${index + 1}.`,
         });
       }
@@ -109,66 +108,51 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
   };
 
   const handleShare = (platform: SocialPlatform) => {
-    const textToShare = `${currentText}\n\n${currentHashtags}.trim()`;
+    const textToShare = `${currentText}\n\n${currentHashtags}`.trim();
 
-    if (platform === "instagram" || platform === "general") {
-      const shareUrl = "https://www.instagram.com/";
-      window.open(shareUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
+    let shareUrl = '';
 
-    if (platform === "facebook") {
-      const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-        "https://example.com" // Using a placeholder URL as required by Facebook
+    if (platform === 'instagram') {
+      shareUrl = 'https://www.instagram.com/';
+    } else if (platform === 'facebook') {
+      shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+        'https://example.com' // Placeholder URL
       )}&quote=${encodeURIComponent(textToShare)}`;
-      window.open(shareUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-
-    if (platform === "whatsapp") {
-      const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
+    } else if (platform === 'whatsapp') {
+      shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
         textToShare
       )}`;
-      window.open(shareUrl, "_blank", "noopener,noreferrer");
-      return;
+    }
+
+    if (shareUrl) {
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
   const getShareButtonForPlatform = (platform: SocialPlatform) => {
     const commonProps = {
-      // ## Updated Share Button Style ##
       className:
-        "font-headline w-full bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all",
+        'font-headline w-full bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all',
       onClick: () => handleShare(platform),
     };
-    switch (platform) {
-      case "instagram":
-        return (
-          <Button {...commonProps}>
-            <Instagram className="mr-2" /> Share on Instagram
-          </Button>
-        );
-      case "facebook":
-        return (
-          <Button {...commonProps}>
-            <Facebook className="mr-2" /> Share on Facebook
-          </Button>
-        );
-      case "whatsapp":
-        return (
-          <Button {...commonProps}>
-            <MessageSquare className="mr-2" /> Share on WhatsApp
-          </Button>
-        );
-      default:
-        return null;
-    }
+    const platformDetails = {
+      instagram: { Icon: Instagram, label: 'Share on Instagram' },
+      facebook: { Icon: Facebook, label: 'Share on Facebook' },
+      whatsapp: { Icon: MessageSquare, label: 'Share on WhatsApp' },
+    };
+
+    const details = platformDetails[platform];
+
+    return (
+      <Button {...commonProps}>
+        <details.Icon className="mr-2" /> {details.label}
+      </Button>
+    );
   };
 
   return (
     <div className="space-y-8">
       <div className="text-center">
-        {/* ## Updated Header Colors ## */}
         <h2 className="font-headline text-3xl text-amber-700">
           Your Post is Ready!
         </h2>
@@ -181,10 +165,8 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
         <CarouselContent>
           {data.designSets.map((designSet, index) => (
             <CarouselItem key={index}>
-              {/* ## Updated Card Style ## */}
               <Card className="overflow-hidden bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg">
                 <CardContent className="p-4 md:p-6">
-                  {/* ## Updated Title Color ## */}
                   <h3 className="font-headline text-2xl text-stone-900 mb-4">
                     {designSet.theme}
                   </h3>
@@ -200,9 +182,8 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
                           fill
                           className="object-cover transition-transform duration-300 hover:scale-105"
                           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 33vw"
-                          data-ai-hint="product lifestyle"
                           priority={imgIndex === 0}
-                          unoptimized={true}
+                          unoptimized={true} // Assuming the AI might not return standard image sizes
                         />
                       </div>
                     ))}
@@ -212,12 +193,10 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
             </CarouselItem>
           ))}
         </CarouselContent>
-        {/* ## Updated Carousel Buttons ## */}
         <CarouselPrevious className="hidden md:flex -left-12 bg-white/70 hover:bg-white border-amber-300 text-amber-600 hover:text-amber-700" />
         <CarouselNext className="hidden md:flex -right-12 bg-white/70 hover:bg-white border-amber-300 text-amber-600 hover:text-amber-700" />
       </Carousel>
 
-      {/* ## Updated Card Style ## */}
       <Card className="shadow-lg bg-white/70 backdrop-blur-lg border border-stone-200/80">
         <CardContent className="p-4 md:p-6">
           <Tabs
@@ -225,7 +204,6 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
             onValueChange={(v) => setActiveTab(v as SocialPlatform)}
             className="w-full"
           >
-            {/* ## Updated Tabs Style ## */}
             <TabsList className="grid w-full grid-cols-3 bg-stone-100 h-12">
               <TabsTrigger
                 value="instagram"
@@ -250,32 +228,21 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
               </TabsTrigger>
             </TabsList>
 
-            {/* ## Updated Tabs Content Box ## */}
             <div className="mt-4 p-4 min-h-[200px] bg-stone-50/50 rounded-md border border-stone-200/80">
-              <TabsContent
-                value="instagram"
-                className="font-body text-stone-700 space-y-4"
-              >
+              <TabsContent value="instagram" className="font-body text-stone-700 space-y-4">
                 <p className="whitespace-pre-wrap">
                   {socialContent.instagram.caption}
                 </p>
-                {/* ## Updated Hashtag Color ## */}
                 <p className="text-sm text-amber-600">
-                  {socialContent.instagram.hashtags.join(" ")}
+                  {socialContent.instagram.hashtags.join(' ')}
                 </p>
               </TabsContent>
-              <TabsContent
-                value="facebook"
-                className="font-body text-stone-700"
-              >
+              <TabsContent value="facebook" className="font-body text-stone-700">
                 <p className="whitespace-pre-wrap">
                   {socialContent.facebook?.post}
                 </p>
               </TabsContent>
-              <TabsContent
-                value="whatsapp"
-                className="font-body text-stone-700"
-              >
+              <TabsContent value="whatsapp" className="font-body text-stone-700">
                 <p className="whitespace-pre-wrap">
                   {socialContent.whatsapp?.message}
                 </p>
@@ -287,7 +254,6 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
             <div className="lg:col-span-1 sm:col-span-2">
               {getShareButtonForPlatform(activeTab)}
             </div>
-            {/* ## Updated Outline Buttons ## */}
             <Button
               variant="outline"
               onClick={handleCopy}
@@ -303,12 +269,10 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
               <Download className="mr-2" /> Save Design Set
             </Button>
           </div>
-          
         </CardContent>
       </Card>
 
       <div className="text-center mt-8">
-        {/* ## Updated Ghost Button ## */}
         <Button
           variant="ghost"
           onClick={onReset}

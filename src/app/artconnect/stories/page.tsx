@@ -8,6 +8,8 @@ import { CreateStory } from "@/components/create-story";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card"; // Import Card for the skeleton wrapper
 import { useLanguage } from "@/context/language-context";
+import Masonry from "react-masonry-css";
+import "../masonry.css";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -21,6 +23,10 @@ export default function Home() {
     [firestore]
   );
   const { data: stories, isLoading } = useCollection<StoryPost>(storiesQuery);
+  const breakpointColumnsObj = {
+    default: 2,
+    700: 1,
+  };
 
   return (
     // Page inherits background, just add padding
@@ -45,11 +51,16 @@ export default function Home() {
         </div>
       )}
 
-      <div className="grid gap-8">
+      <Masonry
+        breakpointCols={breakpointColumnsObj}
+        className="masonry-grid"
+        columnClassName="masonry-grid_column"
+      >
+      
         {stories?.map((story) => (
           <StoryCard key={story.id} story={story} />
         ))}
-      </div>
+      </Masonry>
     </div>
   );
 }

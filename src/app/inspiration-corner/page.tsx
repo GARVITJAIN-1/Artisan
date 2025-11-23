@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useState, useTransition, useEffect } from "react";
 import type { EnhancementIdea, TrendingProduct } from "@/lib/types";
@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Lightbulb,
   Camera,
+  Star,
 } from "lucide-react";
 import {
   getEnhancementIdeasAction,
@@ -30,10 +31,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Image from "next/image";
 import { useLanguage } from "@/context/language-context";
+import { ProductVariationGenerator } from "@/components/product-variation-generator";
 
 export default function InspirationCornerPage() {
   const { toast } = useToast();
-  const { t, language } = useLanguage(); // <-- read language here
+  const { t, language } = useLanguage();
 
   const [isGeneratingIdeas, startGeneratingIdeas] = useTransition();
   const [isFetchingTrends, startFetchingTrends] = useTransition();
@@ -46,15 +48,11 @@ export default function InspirationCornerPage() {
     []
   );
 
-  // cache: query -> array of image objects [{link, contextLink, title}, ...]
   const [imageCache, setImageCache] = useState<Record<string, any[]>>({});
 
-  // DEV default logo path (from this chat/dev environment).
-  // Replace with '/artisan-logo.png' after copying the file into your project's public/ folder.
   const DEFAULT_LOGO_PATH =
     "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
 
-  // map language code -> friendly label for prompts
   const languageLabelMap: Record<string, string> = {
     en: "English",
     hi: "Hindi",
@@ -62,7 +60,6 @@ export default function InspirationCornerPage() {
   };
   const languageLabel = languageLabelMap[language] || language;
 
-  // Fetch images from our server endpoint (Google CSE)
   const fetchImagesForQuery = async (query: string, num = 1) => {
     if (!query) return [];
     if (imageCache[query]) return imageCache[query];
@@ -81,7 +78,6 @@ export default function InspirationCornerPage() {
     }
   };
 
-  // Generate enhancement ideas using existing action and attach images
   const handleGetEnhancementIdeas = () => {
     if (!productName) {
       toast({
@@ -93,13 +89,12 @@ export default function InspirationCornerPage() {
     }
     setEnhancementIdeas([]);
     startGeneratingIdeas(async () => {
-      // Pass language + label + logoUrl so the server flow returns localized output
       const result = await getEnhancementIdeasAction(
         productName,
         "",
-        language,        // <-- language passed
-        languageLabel,   // <-- human label
-        DEFAULT_LOGO_PATH // <-- logo url passed
+        language,
+        languageLabel,
+        DEFAULT_LOGO_PATH
       );
 
       if ((result as any).error) {
@@ -111,11 +106,8 @@ export default function InspirationCornerPage() {
         return;
       }
       if ((result as any).ideas) {
-        // for each idea, fetch top 3 images via Google API
         const ideasWithImages = await Promise.all(
           (result.ideas as EnhancementIdea[]).map(async (idea: EnhancementIdea) => {
-            // Prefer searching by productName + idea query to get more relevant images
-            // idea.googleSearchQuery will already be in the selected language (since we asked the model)
             const query = `${productName} ${idea.googleSearchQuery || ""}`.trim();
             const imgs = await fetchImagesForQuery(query, 3);
             return { ...idea, imageResults: imgs };
@@ -126,11 +118,9 @@ export default function InspirationCornerPage() {
     });
   };
 
-  // Fetch trending products and attach images
   const handleFetchTrends = () => {
     setTrendingProducts([]);
     startFetchingTrends(async () => {
-      // pass language so trending product descriptions & queries are localized
       const result = await getTrendingProductsAction(language, languageLabel, DEFAULT_LOGO_PATH);
       if ((result as any).error) {
         toast({
@@ -143,7 +133,6 @@ export default function InspirationCornerPage() {
       if ((result as any).products) {
         const productsWithImages = await Promise.all(
           (result.products as TrendingProduct[]).map(async (product: TrendingProduct) => {
-            // product.googleSearchQuery is expected to be in selected language
             const query = `${product.name} ${product.googleSearchQuery || ""}`.trim();
             const imgs = await fetchImagesForQuery(query, 3);
             return { ...product, imageResults: imgs };
@@ -158,16 +147,30 @@ export default function InspirationCornerPage() {
     handleFetchTrends();
     handleGetEnhancementIdeas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]); // <-- re-run when language changes so content refreshes
+  }, [language]);
+
+  const getPlatformUrl = (platform: string, query: string) => {
+    const encodedQuery = encodeURIComponent(query);
+    switch (platform.toLowerCase()) {
+        case 'etsy':
+            return `https://www.etsy.com/in-en/search?q=${encodedQuery}`;
+        case 'amazon':
+            return `https://www.amazon.in/s?k=${encodedQuery}`;
+        case 'flipkart':
+            return `https://www.flipkart.com/search?q=${encodedQuery}`;
+        case 'meesho':
+            return `https://www.meesho.com/search?q=${encodedQuery}`;
+        default:
+            return `https://www.google.com/search?q=${encodedQuery}`;
+    }
+}
+
 
   return (
-    // Page inherits background, just add padding
     <div className="flex-grow flex flex-col gap-6 p-4 md:p-8">
-      {/* Product Input */}
-      {/* ## Updated Card Style ## */}
+    <ProductVariationGenerator />
       <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
-          {/* ## Updated Text Colors ## */}
           <CardTitle className="text-stone-900">{t("inspirationCornerPage.productIdeas")}</CardTitle>
           <CardDescription className="text-stone-600">
             {t("inspirationCornerPage.productIdeasDesc")}
@@ -179,7 +182,6 @@ export default function InspirationCornerPage() {
               <Label htmlFor="product-name" className="text-stone-700">
                 {t("inspirationCornerPage.productNameLabel")}
               </Label>
-              {/* ## Updated Input Style ## */}
               <Input
                 id="product-name"
                 placeholder={t("inspirationCornerPage.productNamePlaceholder")}
@@ -191,7 +193,6 @@ export default function InspirationCornerPage() {
                 className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
               />
             </div>
-            {/* ## Updated Button Style ## */}
             <Button
               onClick={handleGetEnhancementIdeas}
               disabled={isGeneratingIdeas}
@@ -208,11 +209,9 @@ export default function InspirationCornerPage() {
         </CardContent>
       </Card>
 
-      {/* Loading skeleton */}
       {isGeneratingIdeas && enhancementIdeas.length === 0 && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(3)].map((_, i) => (
-            // ## Updated Skeleton Card ##
             <Card
               key={i}
               className="overflow-hidden bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg"
@@ -231,7 +230,6 @@ export default function InspirationCornerPage() {
         </div>
       )}
 
-      {/* Enhancement Ideas */}
       {enhancementIdeas.length > 0 && (
         <div>
           <h3 className="text-xl font-bold text-stone-900 mb-4">
@@ -239,12 +237,10 @@ export default function InspirationCornerPage() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {enhancementIdeas.map((idea, idx) => (
-              // ## Updated Idea Card ##
               <Card
                 key={idx}
                 className="overflow-hidden flex flex-col bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80"
               >
-                {/* image grid */}
                 <div className="w-full p-2 grid grid-cols-3 gap-2 bg-stone-50/50">
                   {idea.imageResults && idea.imageResults.length > 0 ? (
                     idea.imageResults.slice(0, 3).map((img: any, i: number) => (
@@ -263,62 +259,85 @@ export default function InspirationCornerPage() {
                     ))
                   ) : (
                     <div className="col-span-3 h-24 flex items-center justify-center text-stone-500">
-                      {t("inspirationCornerPage.noImageFound")}
+                      <Camera className="w-12 h-12" />
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col flex-grow">
-                  <CardHeader>
+                <div className="flex flex-col flex-grow p-4">
+                  <CardHeader className="p-0 mb-2">
                     <CardTitle className="text-lg flex items-center gap-2 text-stone-800">
-                      {/* ## Updated Icon Color ## */}
                       <Lightbulb className="text-amber-600 h-5 w-5" />
                       {idea.title}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="flex flex-col gap-4 flex-grow">
+                  <CardContent className="p-0 flex flex-col gap-4 flex-grow">
                     <p className="text-stone-600 text-sm flex-grow">
                       {idea.description}
                     </p>
-                    {/* ## Updated Link Buttons ## */}
-                    <div className="flex gap-2 flex-wrap">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        asChild
-                        className="w-fit border-amber-500 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
-                      >
-                        <a
-                          href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                            idea.googleSearchQuery
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5"
+                    <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
+                      <p className="text-sm text-amber-900">
+                        <Lightbulb className="w-4 h-4 inline-block mr-2" />
+                        {idea.insight}
+                      </p>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                        <div className="flex items-center">
+                            <Star className="w-4 h-4 text-yellow-400 mr-1" />
+                            <span className="text-sm text-stone-600">{idea.rating} ({idea.reviewCount} reviews) on {idea.platform}</span>
+                        </div>
+                        <p className="text-lg font-bold text-amber-600">{idea.suggestedPrice}</p>
+                    </div>
+                    <div className="flex gap-2 flex-wrap mt-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="w-fit border-amber-500 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          {t("inspirationCornerPage.google")}
-                        </a>
-                      </Button>
+                            <a
+                            href={getPlatformUrl(idea.platform, idea.platformSearchQuery)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5"
+                            >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            View on {idea.platform}
+                            </a>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="w-fit border-blue-500 text-blue-600 hover:bg-blue-100 hover:text-blue-700"
+                        >
+                            <a
+                            href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(idea.googleSearchQuery)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5"
+                            >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Google
+                            </a>
+                        </Button>
 
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        asChild
-                        className="w-fit border-amber-500 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
-                      >
-                        <a
-                          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(
-                            idea.googleSearchQuery + " tutorial"
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5"
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="w-fit border-red-500 text-red-600 hover:bg-red-100 hover:text-red-700"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          {t("inspirationCornerPage.youtube")}
-                        </a>
-                      </Button>
+                            <a
+                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(idea.googleSearchQuery + " tutorial")} `}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5"
+                            >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            YouTube
+                            </a>
+                        </Button>
                     </div>
                   </CardContent>
                 </div>
@@ -328,42 +347,35 @@ export default function InspirationCornerPage() {
         </div>
       )}
 
-      {/* AR Card */}
       <Card className="bg-white/70 backdrop-blur-lg border">
-  <CardHeader>
-    <CardTitle>{t("inspirationCornerPage.arVisualization")}</CardTitle>
-    <CardDescription>
-      {t("inspirationCornerPage.arVisualizationDesc")}
-    </CardDescription>
-  </CardHeader>
+        <CardHeader>
+          <CardTitle>{t("inspirationCornerPage.arVisualization")}</CardTitle>
+          <CardDescription>
+            {t("inspirationCornerPage.arVisualizationDesc")}
+          </CardDescription>
+        </CardHeader>
 
- <CardContent>
-  <model-viewer
-    src="/models/mug.glb"
-    alt="3D Mug Model"
-    ar
-    ar-modes="webxr scene-viewer quick-look"
-    camera-controls
-    auto-rotate
-    shadow-intensity="1"
-    style={{ width: "100%", height: "400px" }}
-  >
-  </model-viewer>
+        <CardContent>
+          <model-viewer
+            src="/models/mug.glb"
+            alt="3D Mug Model"
+            ar
+            ar-modes="webxr scene-viewer quick-look"
+            camera-controls
+            auto-rotate
+            shadow-intensity="1"
+            style={{ width: "100%", height: "400px" }}
+          >
+          </model-viewer>
+        </CardContent>
+      </Card>
 
-  
-</CardContent>
-</Card>
-
-
-      {/* Trending Products Card */}
       <Card className="flex flex-col flex-grow bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            {/* ## Updated Text/Icon Color ## */}
             <div className="flex items-center gap-2 text-stone-900">
               <TrendingUp className="text-amber-600" /> {t("inspirationCornerPage.trendingArtisanProducts")}
             </div>
-            {/* ## Updated Ghost Button ## */}
             <Button
               variant="ghost"
               size="icon"
@@ -388,7 +400,6 @@ export default function InspirationCornerPage() {
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {[...Array(6)].map((_, i) => (
                     <div key={i} className="space-y-3">
-                      {/* ## Updated Skeletons ## */}
                       <Skeleton className="h-[200px] w-full rounded-lg bg-stone-200/80" />
                       <Skeleton className="h-5 w-2/3 bg-stone-200/80" />
                       <Skeleton className="h-4 w-full bg-stone-200/80" />
@@ -400,7 +411,6 @@ export default function InspirationCornerPage() {
               {!isFetchingTrends && trendingProducts.length > 0 && (
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {trendingProducts.map((product, i) => (
-                    // ## Updated Nested Card ##
                     <Card
                       key={i}
                       className="flex flex-col overflow-hidden bg-white/50 border-stone-200/80 shadow-md hover:shadow-lg transition-shadow"
@@ -426,7 +436,7 @@ export default function InspirationCornerPage() {
                             ))
                         ) : (
                           <div className="col-span-3 h-24 flex items-center justify-center text-stone-500">
-                            {t("inspirationCornerPage.noImageFound")}
+                            <Camera className="w-12 h-12" />
                           </div>
                         )}
                       </div>
@@ -438,6 +448,53 @@ export default function InspirationCornerPage() {
                         <p className="text-sm text-stone-600">
                           {product.description}
                         </p>
+                        <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg mt-2">
+                          <p className="text-sm text-amber-900">
+                            <Lightbulb className="w-4 h-4 inline-block mr-2" />
+                            {product.insight}
+                          </p>
+                        </div>
+                         <div className="flex justify-between items-center mt-2">
+                            <div className="flex items-center">
+                                <Star className="w-4 h-4 text-yellow-400 mr-1" />
+                                <span className="text-sm text-stone-600">{product.rating} ({product.reviewCount} reviews) on {product.platform}</span>
+                            </div>
+                            <p className="text-lg font-bold text-amber-600">{product.suggestedPrice}</p>
+                        </div>
+                        <div className="flex gap-2 flex-wrap mt-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                asChild
+                                className="w-fit border-amber-500 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
+                            >
+                                <a
+                                href={getPlatformUrl(product.platform, product.platformSearchQuery)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5"
+                                >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                View on {product.platform}
+                                </a>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                asChild
+                                className="w-fit border-blue-500 text-blue-600 hover:bg-blue-100 hover:text-blue-700"
+                            >
+                                <a
+                                href={`https://www.google.com/search?q=${encodeURIComponent(product.googleSearchQuery)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1.5"
+                                >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Google
+                                </a>
+                            </Button>
+                        </div>
                       </div>
                     </Card>
                   ))}
