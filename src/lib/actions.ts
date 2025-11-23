@@ -17,7 +17,7 @@ import { MOCK_SUPPLIERS_FOR_SUMMARY } from "./mock-data";
 import { z } from 'zod';
 import type { Order, OrderItem, Todo, TodoStatus, TaskFormState, FormState } from './definitions';
 import { generateTaskSuggestions } from '@/ai/todo_flow/generate-task-suggestions';
-import { summarizeTaskQuantities } from '@/ai/todo_flow/summarize-task-quantities';
+// import { summarizeTaskQuantities } from '@/ai/todo_flow/summarize-task-quantities';
 
 function fileToDataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -290,15 +290,54 @@ const OrderSchema = z.object({
 const TodoSchema = z.object({
   description: z.string().min(3, 'Task description must be at least 3 characters long.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
-  deadline: z.string().optional(),
+  deadline: z.string().refine(val => !isNaN(Date.parse(val)), 'Invalid date'),
 });
+
+export async function createMultipleTodosAction(prevState: any, formData: FormData): Promise<any> {
+  const submissionId = generateUniqueId('sub');
+  const descriptions = formData.getAll('descriptions[]') as string[];
+  const deadline = formData.get('deadline') as string;
+
+  if (!descriptions || descriptions.length === 0) {
+    return {
+      type: 'error',
+      message: 'No tasks selected to add.',
+      submissionId,
+    };
+  }
+  
+  if (!deadline || isNaN(Date.parse(deadline))) {
+    return {
+      type: 'error',
+      message: 'Please provide a valid deadline.',
+      submissionId,
+    };
+  }
+
+  const newTodos: Todo[] = descriptions.map(description => ({
+    id: generateUniqueId('todo'),
+    description,
+    quantity: 1, // Default quantity to 1, can be changed later
+    status: 'incomplete',
+    createdAt: new Date().toISOString(),
+    orderId: null,
+    deadline,
+  }));
+
+  return {
+    type: 'success',
+    message: `Successfully added ${newTodos.length} tasks.`,
+    submissionId,
+    data: newTodos,
+  };
+}
 
 export async function createTodoAction(prevState: TaskFormState, formData: FormData): Promise<TaskFormState> {
   const submissionId = generateUniqueId('sub');
   const validatedFields = TodoSchema.safeParse({
     description: formData.get('description'),
     quantity: formData.get('quantity'),
-    deadline: formData.get('deadline') || undefined,
+    deadline: formData.get('deadline'),
   });
 
   if (!validatedFields.success) {
@@ -319,7 +358,7 @@ export async function createTodoAction(prevState: TaskFormState, formData: FormD
     status: 'incomplete',
     createdAt: new Date().toISOString(),
     orderId: null,
-    deadline: deadline || null,
+    deadline,
   };
 
   return {
@@ -367,6 +406,7 @@ export async function createOrder(prevState: FormState, formData: FormData): Pro
     quantity: item.quantity,
     status: 'incomplete',
     createdAt: new Date().toISOString(),
+    deadline,
   }));
 
   return {
@@ -384,7 +424,7 @@ export async function updateTodoStatus(todoId: string, status: TodoStatus) {
 export async function getAiTaskSuggestions(customerName: string, orderDetails: string) {
     if (!customerName || !orderDetails) return [];
     try {
-        const result = await generateTaskSuggestions({ customerName, orderDetails });
+        const result = await generateTaskSuggestions({ customerName, productName: orderDetails });
         return result.suggestions;
     } catch (e) {
         console.error(e);
@@ -392,24 +432,24 @@ export async function getAiTaskSuggestions(customerName: string, orderDetails: s
     }
 }
 
-interface TaskSummaryInput {
-  taskDescription: string;
-  quantity: number;
-}
+// interface TaskSummaryInput {
+//   taskDescription: string;
+//   quantity: number;
+// }
 
-export async function getAiSummary(tasks: TaskSummaryInput[]) {
-    console.log(tasks)
-    if (tasks.length === 0) return "No tasks to summarize.";
-    try {
-        console.log(tasks)
-        const summary = await summarizeTaskQuantities(tasks.map(t => ({ taskDescription: t.description, quantity: t.quantity })));
-        return summary;
-    } catch (e) {
+// export async function getAiSummary(tasks: TaskSummaryInput[]) {
+//     console.log(tasks)
+//     if (tasks.length === 0) return "No tasks to summarize.";
+//     try {
+//         console.log(tasks)
+//         const summary = await summarizeTaskQuantities(tasks.map(t => ({ taskDescription: t.description, quantity: t.quantity })));
+//         return summary;
+//     } catch (e) {
 
-        console.error("AI Summary Error:", e);
-        return "Could not generate summary at this time.";
-    }
-}
+//         console.error("AI Summary Error:", e);
+//         return "Could not generate summary at this time.";
+//     }
+// }
 
 // server-side update; paste/replace the existing function
 export async function updateAadhaarAction(

@@ -41,7 +41,7 @@ const prompt = ai.definePrompt({
   name: 'generateResponseWithContextPrompt',
   input: {schema: GenerateResponseWithContextInputSchema},
   output: {schema: GenerateResponseWithContextOutputSchema},
-  prompt: `You are a helpful chatbot for a website called "ArtisanGully". Your goal is to guide users and answer their questions about the site's features. When a user asks for a tutorial, provide them with the link from the "Tutorial" section of the relevant feature.
+   prompt: `You are a helpful chatbot for a website called "ArtisanGully". Your goal is to guide users and answer their questions about the site's features in the language the query has been asked. When a user asks for a tutorial, provide them with the link from the "Tutorial" section of the relevant feature.
 
 Here is the structure of the site with detailed explanations of each section:
 - **Home (/):** This is the main landing page, offering an introduction to ArtisanGully and a gateway to all other features.

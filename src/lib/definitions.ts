@@ -9,7 +9,7 @@ export type Todo = {
   quantity: number;
   status: TodoStatus;
   createdAt: FieldValue | string; // string when received from server
-  deadline?: string | null;
+  deadline?: string;
 };
 
 export type Order = {

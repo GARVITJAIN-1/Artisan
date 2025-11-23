@@ -30,8 +30,8 @@ export default function Dashboard() {
     setTodos((prevTodos) => [...newTodos, ...prevTodos]);
   };
 
-  const handleNewTodo = (newTodo: Todo) => {
-    setTodos((prevTodos) => [newTodo, ...prevTodos]);
+  const handleNewTodos = (newTodos: Todo[]) => {
+    setTodos((prevTodos) => [...newTodos, ...prevTodos]);
   };
 
   const handleStatusChange = async (todoId: string, status: TodoStatus) => {
@@ -42,15 +42,30 @@ export default function Dashboard() {
     });
   };
 
+  const handleDeleteTodo = (todoId: string) => {
+    setTodos(todos.filter(todo => todo.id !== todoId));
+    toast({
+        title: "Task Deleted",
+        description: "The task has been removed from your list."
+    });
+  };
+
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <div className="lg:col-span-1 flex flex-col gap-6">
-        <NewOrderForm onOrderCreated={handleNewOrder} />
-        <NewTaskForm onTaskCreated={handleNewTodo} />
-      </div>
-      <div className="lg:col-span-2">
-        <TodoList todos={todos || []} onStatusChange={handleStatusChange} isLoading={isLoadingTodos}/>
-      </div>
+    <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="lg:col-span-1 flex flex-col gap-6">
+                <NewOrderForm onOrderCreated={handleNewOrder} />
+                <NewTaskForm onTaskCreated={handleNewTodos} />
+            </div>
+            <div className="lg:col-span-2">
+                <TodoList 
+                  todos={todos || []} 
+                  onStatusChange={handleStatusChange} 
+                  onDeleteTodo={handleDeleteTodo} 
+                  isLoading={isLoadingTodos}
+                />
+            </div>
+        </div>
     </div>
   );
 }

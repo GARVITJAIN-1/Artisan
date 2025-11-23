@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import type { Todo, TodoStatus } from '@/lib/definitions';
 import {
   Card,
@@ -8,7 +7,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from '@/components/ui/card';
 import {
   Table,
@@ -21,9 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from './ui/button';
-import { getAiSummary } from '@/lib/actions';
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction } from './ui/alert-dialog';
-import { Loader2, BrainCircuit } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Skeleton } from './ui/skeleton';
@@ -31,6 +27,7 @@ import { Skeleton } from './ui/skeleton';
 interface TodoListProps {
   todos: Todo[];
   onStatusChange: (todoId: string, status: TodoStatus) => void;
+  onDeleteTodo: (todoId: string) => void;
   isLoading: boolean;
 }
 
@@ -46,26 +43,7 @@ const statusLabel: { [key in TodoStatus]: string } = {
     'incomplete': 'Incomplete',
 };
 
-export default function TodoList({ todos, onStatusChange, isLoading }: TodoListProps) {
-  const [summary, setSummary] = useState('');
-  const [isSummarizing, setIsSummarizing] = useState(false);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-
-  const handleSummary = async () => {
-    setIsSummarizing(true);
-    const tasksToSummarize = todos.map(t => ({
-      taskDescription: t.description,
-      quantity: t.quantity
-    }));
-
-    console.log(tasksToSummarize)
-  
-    const result = await getAiSummary(tasksToSummarize);
-  
-    setSummary(result);
-    setIsSummarizing(false);
-    setIsSummaryOpen(true);
-  };
+export default function TodoList({ todos, onStatusChange, onDeleteTodo, isLoading }: TodoListProps) {
     
   return (
     <Card>
@@ -80,7 +58,9 @@ export default function TodoList({ todos, onStatusChange, isLoading }: TodoListP
               <TableHead className="w-[50px]">Status</TableHead>
               <TableHead>Task Description</TableHead>
               <TableHead className="text-center">Quantity</TableHead>
-              <TableHead className="text-right">State</TableHead>
+              <TableHead className="text-center">Deadline</TableHead>
+              <TableHead className="text-center">State</TableHead>
+              <TableHead className="w-[50px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -90,7 +70,9 @@ export default function TodoList({ todos, onStatusChange, isLoading }: TodoListP
                         <TableCell><Skeleton className="h-4 w-4" /></TableCell>
                         <TableCell><Skeleton className="h-4 w-full" /></TableCell>
                         <TableCell><Skeleton className="h-4 w-10 mx-auto" /></TableCell>
-                        <TableCell><Skeleton className="h-6 w-24 float-right" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-20 mx-auto" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-24 mx-auto" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-8 float-right" /></TableCell>
                     </TableRow>
                 ))
             ) : todos.length > 0 ? (
@@ -120,10 +102,13 @@ export default function TodoList({ todos, onStatusChange, isLoading }: TodoListP
                   <TableCell className={`text-center ${todo.status === 'complete' ? 'text-muted-foreground line-through' : ''}`}>
                     {todo.quantity}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={`text-center ${todo.status === 'complete' ? 'text-muted-foreground line-through' : ''}`}>
+                    {todo.deadline ? new Date(todo.deadline).toLocaleDateString() : 'N/A'}
+                  </TableCell>
+                  <TableCell className="text-center">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="p-1 h-auto">
+                        <Button variant="ghost" size="sm" className="p-1 h-auto flex items-center gap-2 mx-auto">
                             <Badge variant={statusVariant[todo.status]}>{statusLabel[todo.status]}</Badge>
                         </Button>
                       </DropdownMenuTrigger>
@@ -136,11 +121,26 @@ export default function TodoList({ todos, onStatusChange, isLoading }: TodoListP
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
+                  <TableCell className="text-right">
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" onClick={() => onDeleteTodo(todo.id)} className="text-stone-500 hover:text-red-600">
+                                    <Trash2 className="h-5 w-5"/>
+                                    <span className="sr-only">Delete Task</span>
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Delete Task</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={6} className="h-24 text-center">
                   No tasks yet. Create an order to get started.
                 </TableCell>
               </TableRow>
@@ -148,29 +148,6 @@ export default function TodoList({ todos, onStatusChange, isLoading }: TodoListP
           </TableBody>
         </Table>
       </CardContent>
-      <CardFooter>
-        <Button onClick={handleSummary} disabled={isSummarizing || todos.length === 0} variant="outline" className="ml-auto">
-          {isSummarizing ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <BrainCircuit className="mr-2 h-4 w-4" />
-          )}
-          Summarize Tasks
-        </Button>
-      </CardFooter>
-      <AlertDialog open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>AI Task Summary</AlertDialogTitle>
-            <AlertDialogDescription>
-              {summary}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction>Close</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Card>
   );
 }

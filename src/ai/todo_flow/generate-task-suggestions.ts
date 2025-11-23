@@ -1,24 +1,16 @@
 'use server';
 
-/**
- * @fileOverview Provides task suggestions based on customer name or order details.
- *
- * - generateTaskSuggestions - A function that suggests task descriptions based on input.
- * - GenerateTaskSuggestionsInput - The input type for the generateTaskSuggestions function.
- * - GenerateTaskSuggestionsOutput - The return type for the generateTaskSuggestions function.
- */
-
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateTaskSuggestionsInputSchema = z.object({
   customerName: z.string().describe('The name of the customer.'),
-  orderDetails: z.string().describe('Details of the order, including items and quantity.'),
+  productName: z.string().describe('The name of the product to be made.'),
 });
 export type GenerateTaskSuggestionsInput = z.infer<typeof GenerateTaskSuggestionsInputSchema>;
 
 const GenerateTaskSuggestionsOutputSchema = z.object({
-  suggestions: z.array(z.string()).describe('An array of suggested task descriptions.'),
+  suggestions: z.array(z.string()).describe('An array of suggested to-do list tasks.'),
 });
 export type GenerateTaskSuggestionsOutput = z.infer<typeof GenerateTaskSuggestionsOutputSchema>;
 
@@ -30,10 +22,12 @@ const prompt = ai.definePrompt({
   name: 'generateTaskSuggestionsPrompt',
   input: {schema: GenerateTaskSuggestionsInputSchema},
   output: {schema: GenerateTaskSuggestionsOutputSchema},
-  config: {
-    model: 'gemini-1.5-flash-latest',
-  },
-  prompt: `You are an expert assistant for artisans, helping them manage their tasks efficiently.\n\n  Based on the customer's name and order details, suggest a few common task descriptions that the artisan might need to perform.\n  Provide at least 3 suggestions. Be as specific as possible.\n  Customer Name: {{{customerName}}}\n  Order Details: {{{orderDetails}}}`,
+  model: 'googleai/gemini-2.5-flash',
+  prompt: `You are an expert assistant for artisans.
+A customer named {{{customerName}}} has ordered a {{{productName}}}.
+Generate a simple to-do list of tasks to create this product.
+Provide at least 3 tasks.
+`,
 });
 
 const generateTaskSuggestionsFlow = ai.defineFlow(
@@ -42,8 +36,8 @@ const generateTaskSuggestionsFlow = ai.defineFlow(
     inputSchema: GenerateTaskSuggestionsInputSchema,
     outputSchema: GenerateTaskSuggestionsOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input) => {
+    const {output} = await prompt({input});
     return output!;
   }
 );
