@@ -22,12 +22,12 @@ import { submitDirectUseMaterial } from './use-material-form';
 import AccountsTab from './accounts-tab';
 import { VoiceCommandButton } from './voice-command-button'; // Import the new component
 import { useToast } from '@/hooks/use-toast';
+import { Package, AlertTriangle, Boxes, IndianRupee } from "lucide-react";
 
 interface Product {
   id: string;
   name: string;
   quantity: number;
-  inProgress: number;
   costToMake: number;
   imageBase64: string;
 }
@@ -133,20 +133,20 @@ export default function InventoryDashboard() {
   
       // --- Helpers ---
       const extractFirstNumber = (text: string): number | null => {
-        const m = text.match(/(\d+(\.\d+)?)/);
+        const m = text.match(/(d+(.d+)?)/);
         return m ? Math.floor(Number(m[1])) : null;
       };
   
       const extractPrice = (text: string): number | null => {
-        const m = text.match(/(?:for|at|rs|rupees|₹)?\s*(\d+(\.\d+)?)(?:\s*(?:rs|rupees|₹))?/);
+        const m = text.match(/(?:for|at|rs|rupees|₹)?s*(d+(.d+)?)(?:s*(?:rs|rupees|₹))?/);
         if (!m) return null;
-        const allNums = [...text.matchAll(/(\d+(\.\d+)?)/g)].map(x => x[0]);
+        const allNums = [...text.matchAll(/(d+(.d+)?)/g)].map(x => x[0]);
         if (allNums.length === 0) return null;
         const nums = allNums.map(n => Number(n));
         return Math.floor(Math.max(...nums));
       };
   
-      const normalize = (s: string) => s.replace(/[^a-z0-9\s]/g, '').trim();
+      const normalize = (s: string) => s.replace(/[^a-z0-9s]/g, '').trim();
   
       const findBestProduct = (text: string) => {
         const t = normalize(text);
@@ -155,7 +155,7 @@ export default function InventoryDashboard() {
         for (const p of products) {
           const name = normalize(p.name);
           if (t.includes(name)) return p;
-          const tokens = name.split(/\s+/);
+          const tokens = name.split(/s+/);
           let score = 0;
           for (const tok of tokens) if (t.includes(tok)) score += tok.length;
           if (name.startsWith(t) || t.startsWith(name)) score += 5;
@@ -171,7 +171,7 @@ export default function InventoryDashboard() {
         for (const m of materials) {
           const name = normalize(m.name);
           if (t.includes(name)) return m;
-          const tokens = name.split(/\s+/);
+          const tokens = name.split(/s+/);
           let score = 0;
           for (const tok of tokens) if (t.includes(tok)) score += tok.length;
           if (name.startsWith(t) || t.startsWith(name)) score += 5;
@@ -184,9 +184,9 @@ export default function InventoryDashboard() {
       const qty = extractFirstNumber(command);
       const price = extractPrice(command);
   
-      const isSell = /\bsell\b/.test(command);
-      const isIncrease = /\b(increase|add|restock|receive|stock up|add stock)\b/.test(command);
-      const isUse = /\b(use|consume|spent|deduct)\b/.test(command);
+      const isSell = /bsellb/.test(command);
+      const isIncrease = /b(increase|add|restock|receive|stock up|add stock)b/.test(command);
+      const isUse = /b(use|consume|spent|deduct)b/.test(command);
   
       const product = findBestProduct(command);
       const material = findBestMaterial(command);
@@ -384,6 +384,63 @@ export default function InventoryDashboard() {
             </Dialog>
           </div>
 
+{/* Improved Summary Cards */}
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  
+  <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Total Products</CardTitle>
+      <Package className="h-5 w-5 text-blue-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">{products.length}</p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Low Stock Products</CardTitle>
+      <AlertTriangle className="h-5 w-5 text-yellow-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        {products.filter(p => p.quantity < 10).length}
+      </p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Total Stock Quantity</CardTitle>
+      <Boxes className="h-5 w-5 text-green-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        {products.reduce((sum, p) => sum + p.quantity, 0)}
+      </p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/20 border border-purple-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Total Inventory Cost</CardTitle>
+      <IndianRupee className="h-5 w-5 text-purple-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        Rs. {
+          products.reduce(
+            (sum, p) => sum + (p.quantity * (p.costToMake ?? 0)),
+            0
+          )
+        }
+      </p>
+    </CardContent>
+  </Card>
+
+</div>
+
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {products.map(product => (
               <Card key={product.id} className="rounded-xl overflow-hidden shadow hover:shadow-md transition">
@@ -503,6 +560,58 @@ export default function InventoryDashboard() {
               </DialogContent>
             </Dialog>
           </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  
+  <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Total Materials</CardTitle>
+      <Package className="h-5 w-5 text-blue-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">{materials.length}</p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Low Stock Materials</CardTitle>
+      <AlertTriangle className="h-5 w-5 text-yellow-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        {materials.filter(m => m.quantity < 10).length}
+      </p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Total Material Quantity</CardTitle>
+      <Boxes className="h-5 w-5 text-green-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        {materials.reduce((sum, m) => sum + m.quantity, 0)}
+      </p>
+    </CardContent>
+  </Card>
+
+  <Card className="bg-gradient-to-br from-red-500/10 to-red-500/20 border border-red-300/40 shadow-sm">
+    <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <CardTitle className="text-sm font-medium">Out of Stock Materials</CardTitle>
+      <AlertTriangle className="h-5 w-5 text-red-600" />
+    </CardHeader>
+    <CardContent>
+      <p className="text-3xl font-bold">
+        {materials.filter(m => m.quantity === 0).length}
+      </p>
+    </CardContent>
+  </Card>
+
+</div>
+
+
 
           {/* Material List */}
           <ul className="space-y-3">
