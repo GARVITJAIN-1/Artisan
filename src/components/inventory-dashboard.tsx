@@ -22,7 +22,8 @@ import { submitDirectUseMaterial } from './use-material-form';
 import AccountsTab from './accounts-tab';
 import { VoiceCommandButton } from './voice-command-button'; // Import the new component
 import { useToast } from '@/hooks/use-toast';
-import { Package, AlertTriangle, Boxes, IndianRupee } from "lucide-react";
+import { Package, AlertTriangle, Boxes, IndianRupee, Sparkles, Loader2 } from "lucide-react";
+import { getInventoryInsightsFlow } from '@/ai/inventory_flow/get-inventory-insights';
 
 interface Product {
   id: string;
@@ -54,6 +55,11 @@ export default function InventoryDashboard() {
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
 
   const [voiceStatus, setVoiceStatus] = useState<null | "listening" | "analyzing" | "error" | "success">(null);
+
+  // AI Suggestions State
+  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
 
   const { toast } = useToast();
 
@@ -123,20 +129,20 @@ export default function InventoryDashboard() {
       console.error("Error deleting material:", error);
     }
   };
-  
+
   const handleVoiceCommand = async (rawCommand: string) => {
     try {
       setVoiceStatus("analyzing");
-  
+
       const command = rawCommand.trim().toLowerCase();
       console.log("Voice command:", command);
-  
+
       // --- Helpers ---
       const extractFirstNumber = (text: string): number | null => {
         const m = text.match(/(d+(.d+)?)/);
         return m ? Math.floor(Number(m[1])) : null;
       };
-  
+
       const extractPrice = (text: string): number | null => {
         const m = text.match(/(?:for|at|rs|rupees|₹)?s*(d+(.d+)?)(?:s*(?:rs|rupees|₹))?/);
         if (!m) return null;
@@ -145,9 +151,9 @@ export default function InventoryDashboard() {
         const nums = allNums.map(n => Number(n));
         return Math.floor(Math.max(...nums));
       };
-  
+
       const normalize = (s: string) => s.replace(/[^a-z0-9s]/g, '').trim();
-  
+
       const findBestProduct = (text: string) => {
         const t = normalize(text);
         let best: Product | null = null;
@@ -163,7 +169,7 @@ export default function InventoryDashboard() {
         }
         return bestScore > 0 ? best : null;
       };
-  
+
       const findBestMaterial = (text: string) => {
         const t = normalize(text);
         let best: Material | null = null;
@@ -179,18 +185,18 @@ export default function InventoryDashboard() {
         }
         return bestScore > 0 ? best : null;
       };
-  
+
       // --- Parsing ---
       const qty = extractFirstNumber(command);
       const price = extractPrice(command);
-  
+
       const isSell = /bsellb/.test(command);
       const isIncrease = /b(increase|add|restock|receive|stock up|add stock)b/.test(command);
       const isUse = /b(use|consume|spent|deduct)b/.test(command);
-  
+
       const product = findBestProduct(command);
       const material = findBestMaterial(command);
-  
+
       // -------------------------
       //       SELL PRODUCT
       // -------------------------
@@ -204,11 +210,11 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         if (qty && price) {
           await submitDirectSellProduct(product.id, product.name, qty, price);
           await fetchProducts();
-  
+
           setVoiceStatus("success");
           toast({
             title: "Sale Recorded",
@@ -216,10 +222,10 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         setSelectedProduct(product);
         setIsSellProductOpen(true);
-  
+
         setVoiceStatus("success");
         toast({
           title: "Sell Product",
@@ -227,12 +233,12 @@ export default function InventoryDashboard() {
         });
         return;
       }
-  
+
       // -------------------------
       //  INCREASE PRODUCT / MATERIAL
       // -------------------------
       if (isIncrease) {
-  
+
         if (product) {
           if (qty) {
             await submitDirectIncreaseProduct(product.id, qty);
@@ -244,10 +250,10 @@ export default function InventoryDashboard() {
             });
             return;
           }
-  
+
           setSelectedProduct(product);
           setIsIncreaseQuantityOpen(true);
-  
+
           setVoiceStatus("success");
           toast({
             title: "Add Stock",
@@ -255,12 +261,12 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         if (material) {
           if (qty) {
             await submitDirectIncreaseMaterial(material.id, qty);
             await fetchMaterials();
-  
+
             setVoiceStatus("success");
             toast({
               title: "Material Increased",
@@ -268,10 +274,10 @@ export default function InventoryDashboard() {
             });
             return;
           }
-  
+
           setSelectedMaterial(material);
           setIsIncreaseMaterialQuantityOpen(true);
-  
+
           setVoiceStatus("success");
           toast({
             title: "Add Material Stock",
@@ -279,7 +285,7 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         setVoiceStatus("error");
         toast({
           title: "Not Found",
@@ -288,7 +294,7 @@ export default function InventoryDashboard() {
         });
         return;
       }
-  
+
       // -------------------------
       //       USE MATERIAL
       // -------------------------
@@ -302,11 +308,11 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         if (qty) {
           await submitDirectUseMaterial(material.id, qty);
           await fetchMaterials();
-  
+
           setVoiceStatus("success");
           toast({
             title: "Material Used",
@@ -314,10 +320,10 @@ export default function InventoryDashboard() {
           });
           return;
         }
-  
+
         setSelectedMaterial(material);
         setIsUseMaterialOpen(true);
-  
+
         setVoiceStatus("success");
         toast({
           title: "Use Material",
@@ -325,7 +331,7 @@ export default function InventoryDashboard() {
         });
         return;
       }
-  
+
       // -------------------------
       //   NO MATCH / CONFUSING COMMAND
       // -------------------------
@@ -335,10 +341,10 @@ export default function InventoryDashboard() {
         description: "Try: 'sell 2 candles for 40' or 'increase wooden comb by 7'.",
         variant: "destructive",
       });
-  
+
     } catch (err) {
       console.error("Voice handling error:", err);
-  
+
       setVoiceStatus("error");
       toast({
         title: "Error",
@@ -349,7 +355,34 @@ export default function InventoryDashboard() {
       setTimeout(() => setVoiceStatus(null), 1500);
     }
   };
-  
+
+  const handleSuggestProducts = async () => {
+    setIsSuggesting(true);
+    setIsSuggestionsOpen(true);
+    setSuggestions([]); // Clear previous suggestions
+
+    try {
+      const result = await getInventoryInsightsFlow({
+        products: products.map(p => ({ name: p.name, quantity: p.quantity })),
+        materials: materials.map(m => ({ name: m.name, quantity: m.quantity })),
+      });
+
+      if (result && result.insights) {
+        setSuggestions(result.insights);
+      }
+    } catch (error) {
+      console.error("Error getting suggestions:", error);
+      toast({
+        title: "Error",
+        description: "Failed to get product suggestions. Please try again.",
+        variant: "destructive",
+      });
+      setIsSuggestionsOpen(false); // Close if error
+    } finally {
+      setIsSuggesting(false);
+    }
+  };
+
 
   if (loading) return <div>Loading...</div>;
 
@@ -366,12 +399,12 @@ export default function InventoryDashboard() {
         <div className="border p-4 rounded-lg">
           <div className="flex justify-between items-center mb-4">
             <div className='flex items-center'>
-                <h2 className="text-xl font-bold">Products</h2>
-                <VoiceCommandButton
-                  onCommand={handleVoiceCommand}
-                  onStart={() => setVoiceStatus("listening")}
-                  onEnd={() => setVoiceStatus("analyzing")}
-                />
+              <h2 className="text-xl font-bold">Products</h2>
+              <VoiceCommandButton
+                onCommand={handleVoiceCommand}
+                onStart={() => setVoiceStatus("listening")}
+                onEnd={() => setVoiceStatus("analyzing")}
+              />
 
             </div>
 
@@ -384,61 +417,61 @@ export default function InventoryDashboard() {
             </Dialog>
           </div>
 
-{/* Improved Summary Cards */}
-<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  
-  <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Total Products</CardTitle>
-      <Package className="h-5 w-5 text-blue-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">{products.length}</p>
-    </CardContent>
-  </Card>
+          {/* Improved Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
 
-  <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Low Stock Products</CardTitle>
-      <AlertTriangle className="h-5 w-5 text-yellow-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        {products.filter(p => p.quantity < 10).length}
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Products</CardTitle>
+                <Package className="h-5 w-5 text-blue-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{products.length}</p>
+              </CardContent>
+            </Card>
 
-  <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Total Stock Quantity</CardTitle>
-      <Boxes className="h-5 w-5 text-green-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        {products.reduce((sum, p) => sum + p.quantity, 0)}
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Low Stock Products</CardTitle>
+                <AlertTriangle className="h-5 w-5 text-yellow-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  {products.filter(p => p.quantity < 10).length}
+                </p>
+              </CardContent>
+            </Card>
 
-  <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/20 border border-purple-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Total Inventory Cost</CardTitle>
-      <IndianRupee className="h-5 w-5 text-purple-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        Rs. {
-          products.reduce(
-            (sum, p) => sum + (p.quantity * (p.costToMake ?? 0)),
-            0
-          )
-        }
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Stock Quantity</CardTitle>
+                <Boxes className="h-5 w-5 text-green-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  {products.reduce((sum, p) => sum + p.quantity, 0)}
+                </p>
+              </CardContent>
+            </Card>
 
-</div>
+            <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/20 border border-purple-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Inventory Cost</CardTitle>
+                <IndianRupee className="h-5 w-5 text-purple-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  Rs. {
+                    products.reduce(
+                      (sum, p) => sum + (p.quantity * (p.costToMake ?? 0)),
+                      0
+                    )
+                  }
+                </p>
+              </CardContent>
+            </Card>
+
+          </div>
 
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -459,11 +492,10 @@ export default function InventoryDashboard() {
                 <CardContent>
                   <div className="flex justify-between items-center">
                     <p>Stock</p>
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      product.quantity === 0 ? "bg-red-200 text-red-700" :
+                    <span className={`px-2 py-1 rounded text-xs ${product.quantity === 0 ? "bg-red-200 text-red-700" :
                       product.quantity < 10 ? "bg-yellow-200 text-yellow-700" :
-                      "bg-green-200 text-green-700"
-                    }`}>
+                        "bg-green-200 text-green-700"
+                      }`}>
                       {product.quantity} left
                     </span>
                   </div>
@@ -539,14 +571,26 @@ export default function InventoryDashboard() {
         <div className="border p-4 rounded-lg">
           <div className="flex justify-between items-center mb-4">
             <div className='flex items-center'>
-                <h2 className="text-xl font-bold">Raw Materials</h2>
-                <VoiceCommandButton
-                  onCommand={handleVoiceCommand}
-                  onStart={() => setVoiceStatus("listening")}
-                  onEnd={() => setVoiceStatus("analyzing")}
-                />
+              <h2 className="text-xl font-bold">Raw Materials</h2>
+              <VoiceCommandButton
+                onCommand={handleVoiceCommand}
+                onStart={() => setVoiceStatus("listening")}
+                onEnd={() => setVoiceStatus("analyzing")}
+              />
 
             </div>
+
+          </div>
+
+          <div className="flex gap-2 mb-4">
+            <Button
+              variant="outline"
+              className="gap-2 border-purple-200 hover:bg-purple-50 text-purple-700"
+              onClick={handleSuggestProducts}
+            >
+              <Sparkles className="h-4 w-4" />
+              Suggest Products
+            </Button>
 
             <Dialog open={isAddMaterialOpen} onOpenChange={setIsAddMaterialOpen}>
               <DialogTrigger asChild>
@@ -560,56 +604,56 @@ export default function InventoryDashboard() {
               </DialogContent>
             </Dialog>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  
-  <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Total Materials</CardTitle>
-      <Package className="h-5 w-5 text-blue-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">{materials.length}</p>
-    </CardContent>
-  </Card>
 
-  <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Low Stock Materials</CardTitle>
-      <AlertTriangle className="h-5 w-5 text-yellow-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        {materials.filter(m => m.quantity < 10).length}
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/20 border border-blue-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Materials</CardTitle>
+                <Package className="h-5 w-5 text-blue-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">{materials.length}</p>
+              </CardContent>
+            </Card>
 
-  <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Total Material Quantity</CardTitle>
-      <Boxes className="h-5 w-5 text-green-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        {materials.reduce((sum, m) => sum + m.quantity, 0)}
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-500/20 border border-yellow-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Low Stock Materials</CardTitle>
+                <AlertTriangle className="h-5 w-5 text-yellow-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  {materials.filter(m => m.quantity < 10).length}
+                </p>
+              </CardContent>
+            </Card>
 
-  <Card className="bg-gradient-to-br from-red-500/10 to-red-500/20 border border-red-300/40 shadow-sm">
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <CardTitle className="text-sm font-medium">Out of Stock Materials</CardTitle>
-      <AlertTriangle className="h-5 w-5 text-red-600" />
-    </CardHeader>
-    <CardContent>
-      <p className="text-3xl font-bold">
-        {materials.filter(m => m.quantity === 0).length}
-      </p>
-    </CardContent>
-  </Card>
+            <Card className="bg-gradient-to-br from-green-500/10 to-green-500/20 border border-green-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Material Quantity</CardTitle>
+                <Boxes className="h-5 w-5 text-green-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  {materials.reduce((sum, m) => sum + m.quantity, 0)}
+                </p>
+              </CardContent>
+            </Card>
 
-</div>
+            <Card className="bg-gradient-to-br from-red-500/10 to-red-500/20 border border-red-300/40 shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Out of Stock Materials</CardTitle>
+                <AlertTriangle className="h-5 w-5 text-red-600" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-3xl font-bold">
+                  {materials.filter(m => m.quantity === 0).length}
+                </p>
+              </CardContent>
+            </Card>
+
+          </div>
 
 
 
@@ -691,6 +735,60 @@ export default function InventoryDashboard() {
               )}
             </DialogContent>
           </Dialog>
+
+          {/* AI Suggestions Dialog */}
+          <Dialog open={isSuggestionsOpen} onOpenChange={setIsSuggestionsOpen}>
+            <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-xl">
+                  <Sparkles className="h-5 w-5 text-purple-600" />
+                  AI Product Suggestions
+                </DialogTitle>
+              </DialogHeader>
+
+              {isSuggesting ? (
+                <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                  <Loader2 className="h-12 w-12 animate-spin text-purple-600" />
+                  <p className="text-muted-foreground animate-pulse">Analyzing your inventory...</p>
+                </div>
+              ) : (
+                <div className="grid gap-6">
+                  {suggestions.length > 0 ? (
+                    suggestions.map((suggestion, index) => (
+                      <Card key={index} className="border-purple-100 bg-purple-50/30">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-lg text-purple-900">{suggestion.productName}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                          <div>
+                            <h4 className="font-semibold text-sm text-purple-800 mb-1">Why this?</h4>
+                            <p className="text-sm text-muted-foreground">{suggestion.reason}</p>
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-sm text-purple-800 mb-2">Materials Required:</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {suggestion.materialsRequired.map((material: string, idx: number) => (
+                                <span
+                                  key={idx}
+                                  className="px-2 py-1 bg-white border border-purple-200 rounded-md text-xs font-medium text-purple-700 shadow-sm"
+                                >
+                                  {material}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No suggestions found. Try adding more raw materials!
+                    </div>
+                  )}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </TabsContent>
 
@@ -718,6 +816,6 @@ export default function InventoryDashboard() {
 
 
     </Tabs>
-    
+
   );
 }
