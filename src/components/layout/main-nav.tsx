@@ -9,6 +9,7 @@ const navItems = [
   { href: '/', label: 'Stories' },
   { href: '/challenges', label: 'Challenges' },
   { href: '/inventory', label: 'Inventory' },
+  { href: '/schemes', label: 'Govt Schemes' },
 ];
 
 export function MainNav() {

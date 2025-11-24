@@ -1,10 +1,17 @@
-"use client";
+'use client';
 
+import { artisanSchemes } from "@/lib/data";
 import React, { useEffect, useState } from "react";
-import { cscLocations, artisanSchemes } from "@/lib/data";
+
+import AadhaarOcrCard from "./aadhaar-ocr-card";
+import ApplicationForm from "./application-form";
 import ProgressTracker from "./progress-tracker";
-import StatusChecklist from "./status-checklist";
 import ReminderCard from "./reminder-card";
+import SchemeComparison from "./scheme-comparison";
+import StatusChecklist from "./status-checklist";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
 import {
   Card,
   CardContent,
@@ -12,7 +19,6 @@ import {
   CardHeader,
   CardTitle,
 } from "./ui/card";
-import { Button } from "./ui/button";
 import {
   Dialog,
   DialogContent,
@@ -20,25 +26,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "./ui/dialog";
-import ApplicationForm from "./application-form";
-import { Badge } from "./ui/badge";
-import {
-  Rocket,
-  Trophy,
-  Briefcase,
-  Banknote,
-  Lightbulb,
-  TrendingUp,
-  GitCompareArrows,
-} from "lucide-react";
-import { useAppState } from "@/context/app-state-context";
-import { useLanguage } from "@/context/language-context";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "./ui/accordion";
 import {
   Select,
   SelectContent,
@@ -46,13 +33,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import SchemeComparison from "./scheme-comparison";
-import AadhaarOcrCard from "./aadhaar-ocr-card";
-
-// Firestore + auth hooks
+import { useAppState } from "@/context/app-state-context";
+import { useLanguage } from "@/context/language-context";
+import { db } from "@/firebase/firestore";
+import { useUser } from "@/firebase";
 import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/firebase/firestore"; // ensure db is exported from your firebase module
-import { useUser } from "@/firebase"; // ensure this hook provides { user, isUserLoading }
+import {
+  Banknote,
+  Briefcase,
+  GitCompareArrows,
+  Lightbulb,
+  Rocket,
+  Trophy,
+  TrendingUp,
+} from "lucide-react";
+import { SchemeCard } from "./scheme-card";
 
 const benefitIcons: { [key: string]: React.ElementType } = {
   Recognition: Trophy,
@@ -67,9 +62,7 @@ const benefitIcons: { [key: string]: React.ElementType } = {
   Inclusive: Trophy,
 };
 
-// DEV default avatar: use the uploaded local file path for dev/testing.
-// This will be transformed to a reachable URL by your server/tooling in production.
-const DEFAULT_AVATAR = "/mnt/data/b5db78fd-f64b-4589-b343-f53bcdd7d910.png";
+const DEFAULT_AVATAR = "/b5db78fd-f64b-4589-b343-f53bcdd7d910.png";
 
 export default function Dashboard() {
   const {
@@ -102,12 +95,9 @@ export default function Dashboard() {
     (s) => s.id === comparisonScheme2Id
   );
 
-  // Auth + profile loading
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const [profile, setProfile] = useState<any | null>(null);
-  const [profileLoading, setProfileLoading] = useState<boolean>(false);
 
-  // Load profile and listen for profile:updated events dispatched by AadhaarOcrCard
   useEffect(() => {
     if (!user) {
       setProfile(null);
@@ -115,12 +105,9 @@ export default function Dashboard() {
     }
 
     let mounted = true;
-    setProfileLoading(true);
 
-    // centralised loader so both initial load and event handler can call it
     const loadProfile = async () => {
       try {
-        // change collection name if you store profiles under a different collection (e.g., 'artisans')
         const profileDoc = doc(db, "profiles", user.uid);
         const snap = await getDoc(profileDoc);
 
@@ -129,7 +116,6 @@ export default function Dashboard() {
         if (snap.exists()) {
           setProfile(snap.data());
         } else {
-          // fallback to minimal auth-derived profile
           setProfile({
             uid: user.uid,
             artisanName: user.displayName ?? "",
@@ -149,25 +135,21 @@ export default function Dashboard() {
           mobileNumber: (user as any)?.phoneNumber ?? "",
         });
       } finally {
-        if (mounted) setProfileLoading(false);
+        if (mounted) {
+        }
       }
     };
 
-    // initial load
     loadProfile();
 
-    // Handler for global profile updates (dispatched by AadhaarOcrCard)
     const onProfileUpdated = (e: Event) => {
-      // event detail shape assumed: { artisanId, aadhaarMasked?, ... }
       const detail = (e as CustomEvent)?.detail ?? null;
       try {
         const eventUserId = detail?.artisanId;
         const aadhaarMasked = detail?.aadhaarMasked;
 
-        // if update not for current user, ignore
         if (eventUserId && eventUserId !== user.uid) return;
 
-        // immediate UI patch if masked value present (fast feedback)
         if (aadhaarMasked) {
           setProfile((prev: any) => {
             if (!prev) return prev;
@@ -175,11 +157,9 @@ export default function Dashboard() {
           });
         }
 
-        // re-fetch authoritative profile from Firestore (non-blocking)
         loadProfile();
       } catch (err) {
         console.error("profile:updated handler error", err);
-        // still attempt to reload
         loadProfile();
       }
     };
@@ -188,7 +168,10 @@ export default function Dashboard() {
 
     return () => {
       mounted = false;
-      window.removeEventListener("profile:updated", onProfileUpdated as EventListener);
+      window.removeEventListener(
+        "profile:updated",
+        onProfileUpdated as EventListener
+      );
     };
   }, [user]);
 
@@ -216,7 +199,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8 p-4 md:p-8 bg-gradient-to-b from-[#FBF9F6] to-amber-50">
-      {/* Scheme Selection */}
       <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
           <CardTitle className="font-headline text-3xl text-stone-900">
@@ -231,7 +213,7 @@ export default function Dashboard() {
             onValueChange={(v) => setSelectedSchemeId(v)}
             defaultValue={selectedSchemeId}
           >
-            <SelectTrigger className="w-full sm:w-1/2 bg-white/50 border-stone-300 focus:ring-amber-500">
+            <SelectTrigger className="w-full bg-white/50 border-stone-300 focus:ring-amber-500">
               <SelectValue placeholder={t("selectScheme")} />
             </SelectTrigger>
             <SelectContent className="bg-white/90 backdrop-blur-lg border-stone-200">
@@ -254,13 +236,16 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Application Journey */}
+      {selectedScheme && (
+        <SchemeCard scheme={selectedScheme} onApply={startApplication} />
+      )}
+
       <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="font-headline text-3xl text-amber-700">
-                {t("applicationJourney")} for {t(selectedScheme.name)}
+                {t("applicationJourney")}
               </CardTitle>
               <CardDescription className="text-stone-600">
                 {t("applicationJourneyDesc")}
@@ -277,18 +262,16 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Aadhaar OCR Card - use actual user id if available */}
       <AadhaarOcrCard artisanId={profile?.uid ?? user?.uid ?? ""} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-8">
           <StatusChecklist items={checklist} />
 
-          {/* Ready to Start CTA */}
           {stage < 2 && !isFormSubmitted && (
             <Card className="bg-gradient-to-br from-amber-100 to-rose-200 text-center border border-amber-200/80 shadow-lg">
               <CardHeader>
-                <h1 className="font-headline text-3xl font-bold text-amber-700">
+                <h1 className="font-headline text-3xl font-bold text-amber-.700">
                   {t("title")}
                 </h1>
                 <CardTitle className="font-headline text-2xl flex items-center justify-center gap-2 text-stone-900">
@@ -309,7 +292,6 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {/* Scheme Benefits */}
           <Card className="bg-white/70 backdrop-blur-lg border border-stone-200/80 shadow-lg transition-all duration-300 hover:border-amber-300/80">
             <CardHeader>
               <CardTitle className="font-headline text-2xl text-stone-900">
@@ -334,7 +316,7 @@ export default function Dashboard() {
                         </div>
                       </AccordionTrigger>
                       <AccordionContent className="text-stone-600 pt-2 pb-4 px-4">
-                        {t(benefit.description)}
+                        {benefit.description}
                       </AccordionContent>
                     </AccordionItem>
                   );
@@ -348,7 +330,6 @@ export default function Dashboard() {
           <ReminderCard
             title={t("eKycReminder")}
             description={t("eKycReminderDesc")}
-            cscLocations={cscLocations}
           />
           <ReminderCard
             title={t("requiredDocs")}
@@ -358,7 +339,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Application Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white/90 backdrop-blur-lg border-stone-200/80">
           <DialogHeader>
@@ -370,7 +350,6 @@ export default function Dashboard() {
             </DialogDescription>
           </DialogHeader>
 
-          {/* pass the loaded profile as userData */}
           <ApplicationForm
             userData={profile}
             onFormSubmit={handleFormSubmit}
@@ -379,8 +358,7 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Comparison Dialog */}
-      <Dialog open={isComparisonOpen} onOpenChange={setIsComparisonOpen}>
+       <Dialog open={isComparisonOpen} onOpenChange={setIsComparisonOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white/90 backdrop-blur-lg border-stone-200/80">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl text-amber-700">

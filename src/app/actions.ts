@@ -24,7 +24,7 @@ export async function autofillPmKisanFormAction(currentFormData?: object) {
   }
 }
 
-export async function getKycAssistanceAction(language: 'en' | 'hi' = 'en') {
+export async function getKycAssistanceAction(language: 'en' | 'hi' = 'en', artisanName?: string) {
     try {
         const userData = await db.getArtisanById("ARTISAN12345");
         if (!userData) {
@@ -32,7 +32,7 @@ export async function getKycAssistanceAction(language: 'en' | 'hi' = 'en') {
         }
         const result = await assistKycReminder({
             artisanId: "ARTISAN12345",
-            artisanName: userData.name,
+            artisanName: artisanName,
             aadhaarNumber: userData.aadhaarNumber,
             bankAccountNumber: userData.bank.accountNumber,
             artisanTrade: userData.artisanTrade,

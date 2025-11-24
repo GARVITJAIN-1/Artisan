@@ -63,6 +63,46 @@ export const standUpIndiaDocuments = [
     'Project Report with Financials',
 ];
 
+export const sfurtiDocuments = [
+    'Cluster Proposal/Detailed Project Report (DPR)',
+    'Documents of Implementing Agency/NGO/Institution',
+    'Land Documents for Common Facility Center (CFC)',
+    'List of Artisans in the Cluster',
+    'Bank Account Details',
+];
+
+export const ahvyDocuments = [
+    'Artisan ID Card',
+    'Aadhaar Card',
+    'Bank Account Details',
+    'Caste Certificate (if applicable)',
+    'Proof of being part of a Self-Help Group (SHG)',
+];
+
+export const pmegpDocuments = [
+    'Aadhaar Card',
+    'PAN Card',
+    'Project Report',
+    'Caste/Special Category Certificate',
+    'Rural Area Certificate',
+    'Education/Skill Training Certificate',
+];
+
+export const skillIndiaDocuments = [
+    'Aadhaar Card',
+    'Bank Account Details',
+    'Passport-sized Photographs',
+    'Mobile Number',
+];
+
+export const cgtmseDocuments = [
+    'Business Plan or Project Report',
+    'PAN Card',
+    'Business Registration Documents',
+    'Loan Application Form from the Bank',
+];
+
+
 export const artworks: Artwork[] = [
   {
     id: 1,
@@ -169,7 +209,7 @@ export const artworks: Artwork[] = [
     imageUrl: "https://picsum.photos/600/800?random=12",
     likes: 150,
     commentsCount: 18,
-    tags: ["शहरी जंगल", "चुनौती", "फोटोग्राफी"],
+    tags: ["שहरी जंगल", "चुनौती", "फोटोग्राफी"],
     isUserSubmission: false,
     aiHint: "plant building"
   },
@@ -244,10 +284,19 @@ export type ArtisanScheme = {
     id: string;
     name: string;
     description: string;
+    highlight: string;
     benefits: Benefit[];
     applicationStages: ApplicationStage[];
     checklist: ChecklistItem[];
     requiredDocuments: string[];
+    aiScore: number;
+    eligibilityMatch: number;
+    benefitPotential: number;
+    successProbability: number;
+    immediateActions: string[];
+    timeline: string;
+    riskFactors: string[];
+    portal: string;
 };
 
 export const pmVishwakarmaDocuments = [
@@ -293,20 +342,81 @@ export const pmVishwakarmaBenefits: Benefit[] = [
   }
 ];
 
+export const sfurtiBenefits: Benefit[] = [
+  {
+    title: 'Infrastructure Support',
+    description: 'Financial support for setting up common facility centers (CFCs) for production, quality control, and packaging.'
+  },
+  {
+    title: 'Skill Development',
+    description: 'Assistance for skill development and capacity building of artisans.'
+  },
+  {
+    title: 'Marketing Support',
+    description: 'Market promotion and development support, including participation in trade fairs and exhibitions.'
+  },
+  {
+    title: 'Exposure Visits',
+    description: 'Exposure visits to other clusters and institutions to learn best practices.'
+  }
+];
+
+export const ahvyBenefits: Benefit[] = [
+    { title: 'Community Mobilization', description: 'Baseline survey and mobilization of artisans into self-help groups (SHGs).' },
+    { title: 'Skill Upgradation', description: 'Skill upgradation and training in technical and managerial aspects.' },
+    { title: 'Toolkit and Facilities', description: 'Provision of common facility centers and toolkits to artisans.' },
+    { title: 'Design Development', description: 'Design and technology workshops to develop new products.' },
+    { title: 'Marketing Assistance', description: 'Marketing support through exhibitions, craft bazars, and online platforms.' }
+];
+
+export const pmegpBenefits: Benefit[] = [
+    { title: 'Subsidy on Project Cost', description: 'Financial assistance in the form of a subsidy on the project cost.' },
+    { title: 'Loan Facility', description: 'Loan facilities from banks to cover the remaining cost of the project.' },
+    { title: 'Collateral-Free Loans', description: 'No collateral required for loans up to a certain limit.' },
+    { title: 'Nationwide Coverage', description: 'Support for setting up ventures in both urban and rural areas.' }
+];
+
+export const skillIndiaBenefits: Benefit[] = [
+    { title: 'Certified Training', description: 'Access to certified training programs in various crafts.' },
+    { title: 'Modern Techniques', description: 'Training on modern tools and techniques.' },
+    { title: 'Quality Improvement', description: 'Emphasis on quality and design improvement.' },
+    { title: 'Skill Recognition', description: 'Certification and recognition of skills, which can help in getting better job opportunities.' }
+];
+
+export const cgtmseBenefits: Benefit[] = [
+    { title: 'Collateral-Free Loans', description: 'Collateral-free loans from banks and other financial institutions.' },
+    { title: 'Credit Guarantee', description: 'Credit guarantee coverage for a significant portion of the loan amount.' },
+    { title: 'Increased Access to Finance', description: 'Increased access to finance for new and existing enterprises.' },
+    { title: 'Working Capital Support', description: 'Support for both working capital and term loan requirements.' }
+];
+
 export const artisanSchemes: ArtisanScheme[] = [
     {
         id: 'pm-vishwakarma',
         name: 'PM Vishwakarma',
         description: 'A central sector scheme to provide end-to-end support to artisans and craftspeople.',
+        highlight: 'Comprehensive support including skill training, credit access, and marketing.',
         benefits: pmVishwakarmaBenefits,
         applicationStages: applicationStages,
         checklist: initialChecklist,
         requiredDocuments: pmVishwakarmaDocuments,
+        aiScore: 92,
+        eligibilityMatch: 95,
+        benefitPotential: 90,
+        successProbability: 88,
+        immediateActions: [
+            'Enroll through the PM Vishwakarma portal',
+            'Complete e-KYC',
+        ],
+        timeline: '2-4 weeks',
+        riskFactors: ['Initial verification delay', 'Competition for training slots'],
+        portal: 'https://pmvishwakarma.gov.in/',
     },
     {
         id: 'mudra-yojana',
         name: 'Mudra Yojana',
         description: 'Provides loans up to ₹10 lakh to non-corporate, non-farm small/micro-enterprises.',
+        highlight: 'Easy access to credit without collateral for small businesses.',
         benefits: [
             { title: 'Loan Facility', description: 'Loans up to ₹10 lakh under three categories: Shishu, Kishore, and Tarun.' },
             { title: 'No Collateral', description: 'No collateral required for loans up to a certain limit.' }
@@ -322,11 +432,23 @@ export const artisanSchemes: ArtisanScheme[] = [
             { text: 'loanAmountDisbursed', status: 'upcoming' },
         ],
         requiredDocuments: mudraYojanaDocuments,
+        aiScore: 95,
+        eligibilityMatch: 98,
+        benefitPotential: 85,
+        successProbability: 92,
+        immediateActions: [
+            'Decide loan category (Shishu, Kishore, Tarun)',
+            'Approach a bank or MFI',
+        ],
+        timeline: '7-10 working days',
+        riskFactors: ['Loan amount may be small', 'Interest rates vary'],
+        portal: 'https://www.mudra.org.in/',
     },
     {
         id: 'stand-up-india',
         name: 'Stand-Up India',
         description: 'Facilitates bank loans between ₹10 lakh and ₹1 crore to SC/ST and women borrowers.',
+        highlight: 'Promotes entrepreneurship among women and SC/ST communities.',
         benefits: [
             { title: 'Significant Loan Amount', description: 'Bank loans from ₹10 lakh to ₹1 Crore for greenfield enterprises.' },
             { title: 'Inclusive', description: 'Specifically for enterprises in manufacturing, services or the trading sector, setup by SC/ST/Women entrepreneurs.' }
@@ -342,6 +464,121 @@ export const artisanSchemes: ArtisanScheme[] = [
             { text: 'loanAmountDisbursed', status: 'upcoming' },
         ],
         requiredDocuments: standUpIndiaDocuments,
-    }
+        aiScore: 85,
+        eligibilityMatch: 90,
+        benefitPotential: 80,
+        successProbability: 75,
+        immediateActions: [
+            'Check eligibility criteria',
+            'Prepare detailed project report',
+        ],
+        timeline: '4-6 weeks',
+        riskFactors: ['Requires collateral', 'Longer processing time'],
+        portal: 'https://www.standupmitra.in/',
+    },
+    {
+        id: 'sfurti',
+        name: 'Scheme of Fund for Regeneration of Traditional Industries (SFURTI)',
+        description: 'To make traditional industries more productive, profitable and capable for generating sustained employment for rural artisans.',
+        highlight: 'Supports cluster-based development to improve infrastructure and skills.',
+        benefits: sfurtiBenefits,
+        applicationStages: applicationStages,
+        checklist: initialChecklist,
+        requiredDocuments: sfurtiDocuments,
+        aiScore: 82,
+        eligibilityMatch: 85,
+        benefitPotential: 80,
+        successProbability: 78,
+        immediateActions: [
+            'Form a cluster of at least 50 artisans',
+            'Submit a proposal to the Nodal Agency',
+        ],
+        timeline: '3-6 months',
+        riskFactors: ['Cluster formation can be complex', 'Lengthy approval process'],
+        portal: 'https://sfurti.msme.gov.in/',
+    },
+    {
+        id: 'ahvy',
+        name: 'Ambedkar Hastshilp Vikas Yojana (AHVY)',
+        description: 'A comprehensive scheme for the development of handicrafts, empowering artisans through training, design, and marketing support.',
+        highlight: 'Focuses on the holistic development of artisans in identified clusters.',
+        benefits: ahvyBenefits,
+        applicationStages: applicationStages,
+        checklist: initialChecklist,
+        requiredDocuments: ahvyDocuments,
+        aiScore: 78,
+        eligibilityMatch: 80,
+        benefitPotential: 75,
+        successProbability: 72,
+        immediateActions: [
+            'Join a Self-Help Group (SHG) of artisans',
+            'Apply for training programs',
+        ],
+        timeline: 'Varies by component',
+        riskFactors: ['Benefits are often group-based', 'Limited individual support'],
+        portal: 'https://handicrafts.nic.in/',
+    },
+    {
+        id: 'pmegp',
+        name: 'Prime Minister Employment Generation Programme (PMEGP)',
+        description: 'Credit-linked subsidy program for generating self-employment through micro-enterprises in the non-farm sector.',
+        highlight: 'Provides subsidies and loans to set up new micro-enterprises.',
+        benefits: pmegpBenefits,
+        applicationStages: applicationStages,
+        checklist: initialChecklist,
+        requiredDocuments: pmegpDocuments,
+        aiScore: 88,
+        eligibilityMatch: 92,
+        benefitPotential: 85,
+        successProbability: 85,
+        immediateActions: [
+            'Prepare a project report',
+            'Apply online through the PMEGP portal',
+        ],
+        timeline: '2-3 months',
+        riskFactors: ['High number of applications', 'Subsidy is released after loan disbursement'],
+        portal: 'https://www.kviconline.gov.in/pmegp/',
+    },
+    {
+        id: 'skill-india',
+        name: 'Skill India Mission - Artisan Training',
+        description: 'Provides skill development and training to the country’s youth, with several programs specifically for artisans.',
+        highlight: 'Offers certified training in various crafts to improve employability.',
+        benefits: skillIndiaBenefits,
+        applicationStages: applicationStages,
+        checklist: initialChecklist,
+        requiredDocuments: skillIndiaDocuments,
+        aiScore: 75,
+        eligibilityMatch: 90,
+        benefitPotential: 70,
+        successProbability: 80,
+        immediateActions: [
+            'Find a relevant training program',
+            'Enroll at a local training center',
+        ],
+        timeline: 'Varies by course',
+        riskFactors: ['Training quality can vary', 'Job placement is not guaranteed'],
+        portal: 'https://www.skillindia.gov.in/',
+    },
+    {
+        id: 'cgtmse',
+        name: 'Credit Guarantee Fund Trust for Micro and Small Enterprises (CGTMSE)',
+        description: 'Provides credit guarantees to financial institutions for collateral-free loans to micro and small enterprises (MSEs).',
+        highlight: 'Enables collateral-free loans by providing a credit guarantee to lenders.',
+        benefits: cgtmseBenefits,
+        applicationStages: applicationStages,
+        checklist: initialChecklist,
+        requiredDocuments: cgtmseDocuments,
+        aiScore: 86,
+        eligibilityMatch: 88,
+        benefitPotential: 85,
+        successProbability: 82,
+        immediateActions: [
+            'Prepare a viable business plan',
+            'Approach a bank for a loan under the CGTMSE scheme',
+        ],
+        timeline: '1-2 months',
+        riskFactors: ['Bank’s internal credit policy still applies', 'Guarantee is for the lender, not the borrower'],
+        portal: 'https://www.cgtmse.in/',
+    },
 ]
-
