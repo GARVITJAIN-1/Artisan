@@ -194,7 +194,12 @@
             "title": "कार्य सूची",
             "description": "अपने ऑर्डर और दैनिक कार्यों को आसानी से प्रबंधित करें। हमारी स्मार्ट कार्य सूची आपको कार्यों को व्यवस्थित करने में मदद करती है।",
             "link": "अपनी सूची बनाएं"
-          }
+          },
+          "inventory": {
+      "title": "इन्वेंटरी प्रबंधन",
+      "description": "मात्रा ट्रैक करें, सामग्री प्रबंधित करें और अपने शिल्प संसाधनों की जानकारी रखें।",
+      "link": "इन्वेंटरी देखें"
+    }
         },
         "mission": {
           "title": "हमारा विशेष कार्य",
@@ -330,5 +335,115 @@
     "governmentSchemes": "सरकारी योजनाएँ",
     "todo": "टूडू",
     "artisanConnect": "आर्टिजन कनेक्ट"
+  },
+  
+  "inventory": {
+    "loading": "लोड हो रहा है...",
+    "tabs": {
+      "products": "उत्पाद",
+      "materials": "कच्चा माल",
+      "accounts": "लेखाएँ"
+    },
+    "products": { "title": "उत्पाद" },
+    "materials": { "title": "कच्चा माल" },
+    "cards": {
+      "totalProducts": "कुल उत्पाद",
+      "lowStockProducts": "कम स्टॉक वाले उत्पाद",
+      "totalStockQuantity": "कुल स्टॉक मात्रा",
+      "totalInventoryCost": "कुल इन्वेंटरी लागत",
+      "totalMaterials": "कुल सामग्री",
+      "lowStockMaterials": "कम स्टॉक वाली सामग्री",
+      "totalMaterialQuantity": "कुल सामग्री मात्रा",
+      "outOfStockMaterials": "स्टॉक से बाहर सामग्री"
+    },
+    "currencyPrefix": "₹",
+    "currencyShort": "₹",
+    "product": {
+      "costLabel": "लागत",
+      "stockLabel": "स्टॉक",
+      "leftSuffix": "बचे"
+    },
+    "actions": {
+      "addProduct": "उत्पाद जोड़ें",
+      "addMaterial": "सामग्री जोड़ें",
+      "addStock": "स्टॉक जोड़ें",
+      "sell": "बेचना",
+      "delete": "हटाएँ",
+      "use": "उपयोग करें",
+      "buyMaterial": "सामग्री खरीदें",
+      "suggestProducts": "उत्पाद सुझाएँ"
+    },
+    "modal": {
+      "addProduct": { "title": "उत्पाद जोड़ें" },
+      "addMaterial": { "title": "कच्ची सामग्री जोड़ें" }
+    },
+    "dialogs": {
+      "sell": { "title": "बेचे" },
+      "addStockTo": "स्टॉक जोड़ें",
+      "use": { "title": "उपयोग करें" }
+    },
+    "material": { "quantityPrefix": "मात्रा" },
+    "suggestions": {
+      "title": "एआई उत्पाद सुझाव",
+      "analyzing": "आपकी इन्वेंटरी का विश्लेषण कर रहे हैं...",
+      "whyThis": "क्यों यह?",
+      "materialsRequired": "आवश्यक सामग्री:",
+      "none": "कोई सुझाव नहीं मिला। और कच्चा माल जोड़कर प्रयास करें!"
+    },
+    "voice": {
+      "status": {
+        "listening": "🎤 सुन रहा है…",
+        "analyzing": "🔍 आपके कमांड का विश्लेषण कर रहा है…",
+        "success": "✅ कमांड पूरा हुआ!",
+        "error": "❌ कमांड समझ में नहीं आया!"
+      },
+      "productNotFoundTitle": "उत्पाद नहीं मिला",
+      "productNotFoundDesc": "मैं वह उत्पाद नहीं ढूँढ पाया।",
+      "saleRecordedTitle": "बिक्री रिकॉर्ड हुई",
+      "saleRecordedDesc": "बिक्री हुई {qty} × {product} @ ₹{price}.",
+      "sellTitle": "उत्पाद बेचना",
+      "fillSellDetailsDesc": "{product} के लिए विवरण भरें।",
+      "stockAddedTitle": "स्टॉक जोड़ा गया",
+      "stockAddedDesc": "{qty} यूनिटें {product} में जोड़ी गईं।",
+      "addStockTitle": "स्टॉक जोड़ें",
+      "addStockDesc": "{product} के लिए जोड़ने की मात्रा दर्ज करें।",
+      "materialIncreasedTitle": "सामग्री बढ़ाई गई",
+      "materialIncreasedDesc": "{qty} यूनिटें {material} में जोड़ी गईं।",
+      "addMaterialStockTitle": "सामग्री स्टॉक जोड़ें",
+      "addMaterialStockDesc": "जोड़ने के लिए मात्रा दर्ज करें।",
+      "notFoundTitle": "नहीं मिला",
+      "notFoundDesc": "मैं उत्पाद/सामग्री की पहचान नहीं कर पाया।",
+      "materialNotFoundTitle": "सामग्री नहीं मिली",
+      "materialNotFoundDesc": "मैं आपके कमांड से किसी सामग्री से मैच नहीं कर पाया।",
+      "materialUsedTitle": "सामग्री उपयोग की गई",
+      "materialUsedDesc": "{qty} यूनिटें {material} घटाई गईं।",
+      "useMaterialTitle": "सामग्री का उपयोग",
+      "useMaterialDesc": "{material} के लिए उपयोग की मात्रा दर्ज करें।",
+      "commandNotUnderstoodTitle": "कमांड समझ में नहीं आया",
+      "commandNotUnderstoodDesc": "उदाहरण: '2 मोमबत्तियाँ 40 में बेचें' या 'लकड़ी की कंघी 7 से बढ़ाएँ'."
+    },
+    "notifications": {
+      "addedProductTitle": "उत्पाद जोड़ा गया",
+      "addedProductDesc": "उत्पाद इन्वेंटरी में जोड़ा गया।",
+      "soldProductTitle": "उत्पाद बेचा गया",
+      "soldProductDesc": "बिक्री सफलतापूर्वक रिकॉर्ड हो गई।",
+      "increasedQuantityTitle": "मात्रा अपडेट हुई",
+      "increasedQuantityDesc": "उत्पाद की मात्रा अपडेट की गई।",
+      "addedMaterialTitle": "सामग्री जोड़ी गई",
+      "addedMaterialDesc": "कच्ची सामग्री जोड़ी गई।",
+      "usedMaterialTitle": "सामग्री का उपयोग हुआ",
+      "usedMaterialDesc": "सामग्री की मात्रा अपडेट हुई।",
+      "increasedMaterialTitle": "सामग्री मात्रा अपडेट हुई",
+      "increasedMaterialDesc": "सामग्री स्टॉक बढ़ाया गया।",
+      "deletedProductTitle": "उत्पाद हटाया गया",
+      "deletedProductDesc": "उत्पाद इन्वेंटरी से हटाया गया।",
+      "deletedMaterialTitle": "सामग्री हटाई गई",
+      "deletedMaterialDesc": "सामग्री हटा दी गई।",
+      "suggestionsFailedDesc": "उत्पाद सुझाव प्राप्त करने में विफल। कृपया पुन: प्रयास करें।",
+      "errorTitle": "त्रुटि",
+      "errorDesc": "कुछ गलत हुआ। कृपया पुन: प्रयास करें।"
+    }
   }
+
+
 }

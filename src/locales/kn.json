@@ -196,7 +196,12 @@
         "title": "ಟುಡೂ ಪಟ್ಟಿ",
         "description": "ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳು ಮತ್ತು ದೈನಂದಿನ ಕಾರ್ಯಗಳನ್ನು ಸುಲಭವಾಗಿ ನಿರ್ವಹಿಸಿ.",
         "link": "ಪಟ್ಟಿ ರಚಿಸಿ"
-      }
+      },
+      "inventory": {
+      "title": "ಇನ್ವೆಂಟರಿ ನಿರ್ವಹಣೆ",
+      "description": "ಪ್ರಮಾಣಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ, ವಸ್ತುಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಕೈಗಾರಿಕಾ ಸಾಮಗ್ರಿಗಳ ಬಗ್ಗೆ ಅಪ್‌ಡೇಟ್ ಆಗಿರಿ.",
+      "link": "ಇನ್ವೆಂಟರಿ ವೀಕ್ಷಿಸಿ"
+    }
     },
     "mission": {
       "title": "ನಮ್ಮ ಮಿಷನ್",
@@ -339,5 +344,115 @@
     "governmentSchemes": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
     "todo": "ಟುಡೂ",
     "artisanConnect": "ಕಾರಿಗರ ಸಂಪರ್ಕ"
+  },
+  
+  "inventory": {
+    "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "tabs": {
+      "products": "ಉತ್ಪನ್ನಗಳು",
+      "materials": "ಕಚ್ಚಾ ಸಾಮಗ್ರಿಗಳು",
+      "accounts": "ಖಾಯಿಮೆಗಳು"
+    },
+    "products": { "title": "ಉತ್ಪನ್ನಗಳು" },
+    "materials": { "title": "ಕಚ್ಚಾ ಸಾಮಗ್ರಿಗಳು" },
+    "cards": {
+      "totalProducts": "ಒಟ್ಟು ಉತ್ಪನ್ನಗಳು",
+      "lowStockProducts": "ಕೆಲವು ಸ್ಟಾಕ್‌ನ ಉತ್ಪನ್ನಗಳು",
+      "totalStockQuantity": "ಒಟ್ಟು ಸ್ಟಾಕ್ ಪ್ರಮಾಣ",
+      "totalInventoryCost": "ಒಟ್ಟು ಇನ್ವೆಂಟರಿ ವೆಚ್ಚ",
+      "totalMaterials": "ಒಟ್ಟು ಸಾಮಗ್ರಿಗಳು",
+      "lowStockMaterials": "ಕಡಿಮೆ ಸ್ಟಾಕ್ ಸಾಮಗ್ರಿಗಳು",
+      "totalMaterialQuantity": "ಒಟ್ಟು ಸಾಮಗ್ರಿ ಪ್ರಮಾಣ",
+      "outOfStockMaterials": "ಸ್ಟಾಕ್ ಮುಗಿದವು"
+    },
+    "currencyPrefix": "₹",
+    "currencyShort": "₹",
+    "product": {
+      "costLabel": "ಖರ್ಚು",
+      "stockLabel": "ಸ್ಟಾಕ್",
+      "leftSuffix": "ಉಳಿದಿವೆ"
+    },
+    "actions": {
+      "addProduct": "ಉತ್ಪನ್ನವನ್ನು ಸೇರ್ಸೋದು",
+      "addMaterial": "ಸಾಮಗ್ರಿ ಸೇರಿಸಿ",
+      "addStock": "ಸ್ಟಾಕ್ ಸೇರಿಸಿ",
+      "sell": "ಮಾರಾಟ",
+      "delete": "ಹಾಕಿ",
+      "use": "ಬಳಸಿ",
+      "buyMaterial": "ಸಾಮಗ್ರಿ ಕೊಂಡುಹೋಗಿ",
+      "suggestProducts": "ಉತ್ಪನ್ನಗಳನ್ನು ಸೂಚಿಸಿ"
+    },
+    "modal": {
+      "addProduct": { "title": "ಉತ್ಪನ್ನ ಸೇರಿಸಿ" },
+      "addMaterial": { "title": "ಕಚ್ಚಾ ಸಾಮಗ್ರಿ ಸೇರಿಸಿ" }
+    },
+    "dialogs": {
+      "sell": { "title": "ಮಾರಾಟ" },
+      "addStockTo": "ಸ್ಟಾಕ್ ಸೇರಿಸಿ",
+      "use": { "title": "ಬಳಸಿ" }
+    },
+    "material": { "quantityPrefix": "ಪ್ರಮಾಣ" },
+    "suggestions": {
+      "title": "ಎಐ ಉತ್ಪನ್ನ ಸೂಚನೆಗಳು",
+      "analyzing": "ನಿಮ್ಮ ಇನ್ವೆಂಟರಿಯನ್ನು ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ...",
+      "whyThis": "ಎಕೆ ಇದು?",
+      "materialsRequired": "ಅವಶ್ಯಕ ಸಾಮಗ್ರಿಗಳು:",
+      "none": "ಯಾವುದೇ ಸೂಚನೆಗಳು ದೊರೆಯಲಿಲ್ಲ. ಹೆಚ್ಚುವರಿ ಕಚ್ಚಾ ಸಾಮಗ್ರಿಗಳನ್ನು ಸೇರ್ಪಡೆ ಮಾಡಿ ಮತ್ತು ಪ್ರಯತ್ನಿಸಿ!"
+    },
+    "voice": {
+      "status": {
+        "listening": "🎤 ಕೇಳುತ್ತಿದ್ದೇವೆ…",
+        "analyzing": "🔍 ನಿಮ್ಮ ಆಜ್ಞೆಯನ್ನು ವಿಶ್ಲೇಷಿಸುತ್ತಿದೆ…",
+        "success": "✅ ಆಜ್ಞೆ ಪೂರ್ಣಗೊಂಡಿದೆ!",
+        "error": "❌ ಆಜ್ಞೆ ಅರ್ಥವಾಗಲಿಲ್ಲ!"
+      },
+      "productNotFoundTitle": "ಉತ್ಪನ್ನ ದೊರಕಲಿಲ್ಲ",
+      "productNotFoundDesc": "ನಾನು ಆ ಉತ್ಪನ್ನವನ್ನು ಕಂಡುಹಿಡಿಯಲಾಗಲಿಲ್ಲ.",
+      "saleRecordedTitle": "ಮಾರಾಟದ ರೆಕಾರ್ಡ್",
+      "saleRecordedDesc": "{qty} × {product} @ ₹{price} ಮಾರಾಟವಾಗಿವೆ.",
+      "sellTitle": "ಉತ್ಪನ್ನ ಮಾರಾಟ",
+      "fillSellDetailsDesc": "{product} ಗಾಗಿ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.",
+      "stockAddedTitle": "ಸ್ಟಾಕ್ ಸೇರಿಸಲಾಗಿದೆ",
+      "stockAddedDesc": "{qty} ಘಟಕಗಳು {product} ಗೆ ಸೇರಿಸಲಾಯಿತು.",
+      "addStockTitle": "ಸ್ಟಾಕ್ ಸೇರಿಸಿ",
+      "addStockDesc": "{product} ಗೆ ಸೇರಿಸಲು ಪ್ರಮಾಣ ನಮೂದಿಸಿ.",
+      "materialIncreasedTitle": "ಸಾಮಗ್ರಿ ಹೆಚ್ಚಿದೆ",
+      "materialIncreasedDesc": "{qty} ಘಟಕಗಳು {material} ಗೆ ಸೇರಿಸಲಾಯಿತು.",
+      "addMaterialStockTitle": "ಸಾಮಗ್ರಿ ಸ್ಟಾಕ್ ಸೇರಿಸಿ",
+      "addMaterialStockDesc": "ಸೇರಿಸಲು ಪ್ರಮಾಣ ನಮೂದಿಸಿ.",
+      "notFoundTitle": "ಕಂಡುಬರುತ್ತಿಲ್ಲ",
+      "notFoundDesc": "ಉತ್ಪನ್ನ/ಸಾಮಗ್ರಿಯನ್ನು ಗುರುತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+      "materialNotFoundTitle": "ಸಾಮಗ್ರಿ ಕಂಡುಬಂದಿಲ್ಲ",
+      "materialNotFoundDesc": "ನಾನು ನಿಮ್ಮ ಆಜ್ಞೆಯನ್ನು ಯಾವದಾದರೂ ಸಾಮಗ್ರಿಯೊಂದಿಗೆ ಹೊಂದಿಸಲಿಲ್ಲ.",
+      "materialUsedTitle": "ಸಾಮಗ್ರಿ ಬಳಸಲಾಗಿದೆ",
+      "materialUsedDesc": "{qty} ಘಟಕಗಳು {material} ಕಡಿತಗೊಂಡಿವೆ.",
+      "useMaterialTitle": "ಸಾಮಗ್ರಿಯನ್ನು ಬಳಸಿ",
+      "useMaterialDesc": "{material} ಕ್ಕೆ ಬಳಸುವ ಪ್ರಮಾಣ ನಮೂದಿಸಿ.",
+      "commandNotUnderstoodTitle": "ಆಜ್ಞೆ ಅರ್ಥವಾಗಲಿಲ್ಲ",
+      "commandNotUnderstoodDesc": "ಉದಾಹರಣೆ: '2 ಮೆಣಿಚಿರತೆ 40ಕ್ಕೆ ಮಾರಾಟ ಮಾಡಿ' ಅಥವಾ 'ಕುಕ್ಕು 7ರಿಂದ ಹೆಚ್ಚಿಸಿ'."
+    },
+    "notifications": {
+      "addedProductTitle": "ಉತ್ಪನ್ನ ಸೇರಿಸಲಾಯಿತು",
+      "addedProductDesc": "ಉತ್ಪನ್ನವನ್ನು ಇನ್ವೆಂಟರಿಗೆ ಸೇರಿಸಲಾಗಿದೆ.",
+      "soldProductTitle": "ಉತ್ಪನ್ನ ಮಾರಾಟವಾಗಿದೆ",
+      "soldProductDesc": "ಮಾರಾಟ ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಾಗಿದೆ.",
+      "increasedQuantityTitle": "ಪ್ರಮಾಣ ಅನ್ವಯವಾಗಿದೆ",
+      "increasedQuantityDesc": "ಉತ್ಪನ್ನ ಪ್ರಮಾಣವನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ.",
+      "addedMaterialTitle": "ಸಾಮಗ್ರಿ ಸೇರಿಸಲಾಗಿದೆ",
+      "addedMaterialDesc": "ಕಚ್ಚಾ ಸಾಮಗ್ರಿಯನ್ನು ಸೇರಿಸಲಾಗಿದೆ.",
+      "usedMaterialTitle": "ಸಾಮಗ್ರಿಯ ಬಳಕೆ",
+      "usedMaterialDesc": "ಸಾಮಗ್ರಿಯ ಪ್ರಮಾಣ ನವೀಕರಿಸಲಾಗಿದೆ.",
+      "increasedMaterialTitle": "ಸಾಮಗ್ರಿ ಪ್ರಮಾಣ ನವೀಕರಿಸಲಾಗಿದೆ",
+      "increasedMaterialDesc": "ಸಾಮಗ್ರಿ ಸ್ಟಾಕ್ ಅನ್ನು ಹೆಚ್ಚಿಸಲಾಗಿದೆ.",
+      "deletedProductTitle": "ಉತ್ಪನ್ನ ಅಳಿಸಲಾಗಿದೆ",
+      "deletedProductDesc": "ಉತ್ಪನ್ನವನ್ನು ಇನ್ವೆಂಟರಿ ಇಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
+      "deletedMaterialTitle": "ಸಾಮಗ್ರಿ ಅಳಿಸಲಾಗಿದೆ",
+      "deletedMaterialDesc": "ಸಾಮಗ್ರಿಯನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
+      "suggestionsFailedDesc": "ಉತ್ಪನ್ನ ಸೂಚನೆಗಳನ್ನು ಪಡೆಯುವುದರಲ್ಲಿ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ.",
+      "errorTitle": "ದೋಷ",
+      "errorDesc": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿ."
+    }
   }
+
+
 }

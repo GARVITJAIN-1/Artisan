@@ -194,7 +194,12 @@
             "title": "Todo List",
             "description": "Manage your orders and daily tasks with ease. Our smart to-do list helps you organize tasks.",
             "link": "Make your list"
-          }
+          },
+          "inventory": {
+      "title": "Inventory Management",
+      "description": "Track quantities, manage materials, and stay updated on your crafting supplies.",
+      "link": "Manage Inventory"
+    }
         },
         "mission": {
           "title": "Our Mission",
@@ -330,5 +335,125 @@
     "governmentSchemes": "Government Schemes",
     "todo": "Todo",
     "artisanConnect": "Artisan Connect"
-  }
+  },
+  
+  "inventory": {
+    "loading": "Loading...",
+    "tabs": {
+      "products": "Products",
+      "materials": "Raw Materials",
+      "accounts": "Accounts"
+    },
+    "products": {
+      "title": "Products"
+    },
+    "materials": {
+      "title": "Raw Materials"
+    },
+    "cards": {
+      "totalProducts": "Total Products",
+      "lowStockProducts": "Low Stock Products",
+      "totalStockQuantity": "Total Stock Quantity",
+      "totalInventoryCost": "Total Inventory Cost",
+      "totalMaterials": "Total Materials",
+      "lowStockMaterials": "Low Stock Materials",
+      "totalMaterialQuantity": "Total Material Quantity",
+      "outOfStockMaterials": "Out of Stock Materials"
+    },
+    "currencyPrefix": "Rs.",
+    "currencyShort": "Rs.",
+    "product": {
+      "costLabel": "Cost",
+      "stockLabel": "Stock",
+      "leftSuffix": "left"
+    },
+    "actions": {
+      "addProduct": "Add Product",
+      "addMaterial": "Add Material",
+      "addStock": "Add Stock",
+      "sell": "Sell",
+      "delete": "Delete",
+      "use": "Use",
+      "buyMaterial": "Buy Material",
+      "suggestProducts": "Suggest Products"
+    },
+    "modal": {
+      "addProduct": {
+        "title": "Add Product"
+      },
+      "addMaterial": {
+        "title": "Add Raw Material"
+      }
+    },
+    "dialogs": {
+      "sell": { "title": "Sell" },
+      "addStockTo": "Add Stock to",
+      "use": { "title": "Use" }
+    },
+    "material": {
+      "quantityPrefix": "Quantity"
+    },
+    "suggestions": {
+      "title": "AI Product Suggestions",
+      "analyzing": "Analyzing your inventory...",
+      "whyThis": "Why this?",
+      "materialsRequired": "Materials Required:",
+      "none": "No suggestions found. Try adding more raw materials!"
+    },
+    "voice": {
+      "status": {
+        "listening": "🎤 Listening…",
+        "analyzing": "🔍 Analyzing your command…",
+        "success": "✅ Command completed!",
+        "error": "❌ Could not understand command!"
+      },
+      "productNotFoundTitle": "Product Not Found",
+      "productNotFoundDesc": "I could not find that product.",
+      "saleRecordedTitle": "Sale Recorded",
+      "saleRecordedDesc": "Sold {qty} × {product} @ Rs.{price}.",
+      "sellTitle": "Sell Product",
+      "fillSellDetailsDesc": "Fill in details for {product}.",
+      "stockAddedTitle": "Stock Added",
+      "stockAddedDesc": "{qty} units added to {product}.",
+      "addStockTitle": "Add Stock",
+      "addStockDesc": "Enter quantity to add for {product}.",
+      "materialIncreasedTitle": "Material Increased",
+      "materialIncreasedDesc": "{qty} units added to {material}.",
+      "addMaterialStockTitle": "Add Material Stock",
+      "addMaterialStockDesc": "Enter quantity to add.",
+      "notFoundTitle": "Not Found",
+      "notFoundDesc": "I couldn't identify the product/material.",
+      "materialNotFoundTitle": "Material Not Found",
+      "materialNotFoundDesc": "I couldn't match your command to any material.",
+      "materialUsedTitle": "Material Used",
+      "materialUsedDesc": "{qty} units of {material} deducted.",
+      "useMaterialTitle": "Use Material",
+      "useMaterialDesc": "Enter quantity to use for {material}.",
+      "commandNotUnderstoodTitle": "Command Not Understood",
+      "commandNotUnderstoodDesc": "Try: 'sell 2 candles for 40' or 'increase wooden comb by 7'."
+    },
+    "notifications": {
+      "addedProductTitle": "Product Added",
+      "addedProductDesc": "Product was added to inventory.",
+      "soldProductTitle": "Product Sold",
+      "soldProductDesc": "Sale recorded successfully.",
+      "increasedQuantityTitle": "Quantity Updated",
+      "increasedQuantityDesc": "Product quantity was updated.",
+      "addedMaterialTitle": "Material Added",
+      "addedMaterialDesc": "Raw material was added.",
+      "usedMaterialTitle": "Material Used",
+      "usedMaterialDesc": "Material quantity updated.",
+      "increasedMaterialTitle": "Material Quantity Updated",
+      "increasedMaterialDesc": "Material stock was increased.",
+      "deletedProductTitle": "Product Deleted",
+      "deletedProductDesc": "Product removed from inventory.",
+      "deletedMaterialTitle": "Material Deleted",
+      "deletedMaterialDesc": "Material removed.",
+      "suggestionsFailedDesc": "Failed to get product suggestions. Please try again.",
+      "errorTitle": "Error",
+      "errorDesc": "Something went wrong. Please try again."
+    }
+  
+}
+
 }

@@ -112,20 +112,22 @@ const Icon = ({ name }: { name: string }) => {
       </svg>
     ),
     todolist: (
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          ),
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.5}
+        stroke="currentColor"
+      >
+               {" "}
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+        />
+             {" "}
+      </svg>
+    ),
     facebook: (
       <svg
         className="w-6 h-6"
@@ -140,6 +142,27 @@ const Icon = ({ name }: { name: string }) => {
         ></path>
       </svg>
     ),
+    inventory: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={1.5}
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3 7.5l9-4.5 9 4.5M4.5 7.5h15v9.75A2.25 2.25 0 0117.25 19.5H6.75A2.25 2.25 0 014.5 17.25V7.5z"
+        />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M8.25 10.5h7.5M8.25 14.25h7.5"
+        />
+      </svg>
+    ),
+
     instagram: (
       <svg
         className="w-6 h-6"
@@ -312,6 +335,14 @@ const HomePage: NextPage = () => {
                 link="/todo"
                 linkText={t("home.features.todolist.link")}
               />
+              <FeatureCard
+  iconName="inventory"
+  title={t("home.features.inventory.title")}
+  description={t("home.features.inventory.description")}
+  link="/inventory"
+  linkText={t("home.features.inventory.link")}
+/>
+
             </div>
           </div>
         </section>

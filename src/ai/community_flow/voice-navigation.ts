@@ -23,6 +23,8 @@ const PagePathsSchema = z.enum([
   '/postCreator',
   '/schemes',
   '/profile',
+  '/inventory',    // ← added
+  '/todo', 
   'unknown'
 ]);
 
@@ -64,7 +66,9 @@ const voiceNavigationFlow = ai.defineFlow(
       
       - Path: '/inspiration-corner' (For requests about finding ideas, creative inspiration, or looking for new concepts)
      
-      
+      - Path: '/inventory' (For requests about managing inventory, stock, products, materials)
+      - Path: '/todo' (For requests about task lists, to-dos, chores, or checking outstanding tasks)
+
       - Path: '/postCreator' (For requests about creating social media posts, content marketing, or promotion)
       - Path: '/schemes' (For requests about government support, financial aid, or official artisan schemes)
       - Path: '/profile' (For requests about the user's own profile, account details, or personal settings)
