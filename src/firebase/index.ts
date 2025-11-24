@@ -48,3 +48,50 @@ export * from './non-blocking-updates';
 export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
+
+// ===== Add this to the end of src/firebase/index.ts =====
+
+/**
+ * Expose auth and firestore instances for easier imports throughout the app.
+ * We call initializeFirebase() here so the SDKs are available wherever you import from "@/firebase".
+ */
+const sdks = initializeFirebase();
+export const auth = sdks.auth;
+export const db = sdks.firestore;
+
+/**
+ * Small convenience helper so existing code that expects useAuth() keeps working.
+ * Not a React hook — just returns the auth instance.
+ */
+export const useAuth = () => auth;
+
+/**
+ * Save or update user profile in Firestore users collection.
+ * Call this after sign-in (Google or email signup).
+ */
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+
+export async function saveUserToFirestore(user: {
+  uid: string;
+  displayName?: string | null;
+  email?: string | null;
+  photoURL?: string | null;
+}) {
+  if (!user || !user.uid) return;
+  try {
+    const userRef = doc(db, "users", user.uid);
+    await setDoc(
+      userRef,
+      {
+        name: user.displayName ?? null,
+        email: user.email ?? null,
+        photoURL: user.photoURL ?? null,
+        lastSeen: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.error("Failed to save user to Firestore:", err);
+  }
+}
+
