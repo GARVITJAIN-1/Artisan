@@ -8,6 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Button } from "@/components/ui/button";
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useRouter } from 'next/navigation';
 
 import AddProductForm from './add-product-form';
 import SellProductForm from './sell-product-form';
@@ -40,6 +41,7 @@ interface Material {
 }
 
 export default function InventoryDashboard() {
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [loading, setLoading] = useState(true);
@@ -666,13 +668,21 @@ export default function InventoryDashboard() {
               >
                 <div>
                   <p className="font-semibold text-lg">{material.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className={`text-sm ${material.quantity < 10 ? "bg-yellow-200 text-yellow-600 rounded-lg inline-block px-2 py-1" : "text-muted-foreground"}`}>
                     Quantity: {material.quantity}
                   </p>
                 </div>
 
                 {/* Buttons */}
                 <div className="flex gap-2">
+                  {material.quantity < 10 && (
+                    <Button
+                      className="bg-yellow-500 hover:bg-yellow-600 text-white"
+                      onClick={() => router.push('/artisan-assist/sourcing-pricing')}
+                    >
+                      Buy Material
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     onClick={() => {

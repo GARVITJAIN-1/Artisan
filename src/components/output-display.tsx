@@ -59,14 +59,17 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
     whatsapp: data.textOutputs.whatsapp,
   };
 
-  const currentText =
-    socialContent[activeTab]?.caption ||
-    socialContent[activeTab]?.post ||
-    socialContent[activeTab]?.message ||
-    '';
-  const currentHashtags = socialContent[activeTab]?.hashtags
-    ? socialContent[activeTab].hashtags.join(' ')
-    : '';
+  let currentText = '';
+  let currentHashtags = '';
+
+  if (activeTab === 'instagram') {
+    currentText = socialContent.instagram.caption;
+    currentHashtags = socialContent.instagram.hashtags.join(' ');
+  } else if (activeTab === 'facebook' && socialContent.facebook) {
+    currentText = socialContent.facebook.post;
+  } else if (activeTab === 'whatsapp' && socialContent.whatsapp) {
+    currentText = socialContent.whatsapp.message;
+  }
 
   const handleCopy = () => {
     const textToCopy = `${currentText}\n\n${currentHashtags}`;
@@ -89,9 +92,8 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
         const blob = await response.blob();
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `${currentDesignSet.theme.replace(/\s/g, '')}${
-          index + 1
-        }.png`;
+        link.download = `${currentDesignSet.theme.replace(/\s/g, '')}${index + 1
+          }.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -281,6 +283,106 @@ export default function OutputDisplay({ data, onReset }: OutputDisplayProps) {
           <RotateCcw className="mr-2 w-4 h-4" />
           Start Over
         </Button>
+      </div>
+
+      <div className="mt-12 border-t border-stone-200 pt-8">
+        <h3 className="font-headline text-2xl text-amber-700 mb-6 text-center">
+          Helpful Tutorials
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {activeTab === 'instagram' && (
+            <>
+              <div className="space-y-2">
+                <h4 className="font-headline text-lg text-stone-700">
+                  How to Create an Account
+                </h4>
+                <div className="aspect-video rounded-lg overflow-hidden shadow-md">
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    src="https://www.youtube.com/embed/WK_ICsc9am8"
+                    title="How to Create an Instagram Account"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="border-0"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h4 className="font-headline text-lg text-stone-700">
+                  How to Post on Instagram
+                </h4>
+                <div className="aspect-video rounded-lg overflow-hidden shadow-md">
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    src="https://www.youtube.com/embed/mI_Ycumremk"
+                    title="How to Post on Instagram"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="border-0"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'facebook' && (
+            <>
+              <div className="space-y-2">
+                <h4 className="font-headline text-lg text-stone-700">
+                  How to Create an Account
+                </h4>
+                <div className="aspect-video rounded-lg overflow-hidden shadow-md">
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    src="https://www.youtube.com/embed/EYgKPSC32Po"
+                    title="How to Create an Facebook Account"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="border-0"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h4 className="font-headline text-lg text-stone-700">
+                  How to Post on Facebook
+                </h4>
+                <div className="aspect-video rounded-lg overflow-hidden shadow-md">
+                  <iframe
+                    width="100%"
+                    height="100%"
+                    src="https://www.youtube.com/embed/e4rdyntP0jw"
+                    title="How to Post on Facebook"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="border-0"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'whatsapp' && (
+            <div className="space-y-2 md:col-span-2 md:w-1/2 md:mx-auto">
+              <h4 className="font-headline text-lg text-stone-700 text-center">
+                WhatsApp Business Tutorial
+              </h4>
+              <div className="aspect-video rounded-lg overflow-hidden shadow-md">
+                <iframe
+                  width="100%"
+                  height="100%"
+                  src="https://www.youtube.com/embed/YI2qPPP-3OY"
+                  title="WhatsApp Business Tutorial"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="border-0"
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
