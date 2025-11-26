@@ -352,15 +352,18 @@
         "error": "Error"
     },
     "sidebar": {
-    "marketInsights": "Market Insights",
-    "challenges": "Challenges",
-    "inspirationCorner": "Inspiration Corner",
-    "inventory": "Inventory",
-    "postCreator": "Post Creator",
-    "governmentSchemes": "Government Schemes",
-    "todo": "Todo",
-    "artisanConnect": "Artisan Connect"
-  },
+  "sourcingPricing": "Sourcing & Pricing",
+  "events": "Events",
+  
+  "challenges": "Challenges",
+  "inspirationCorner": "Inspiration Corner",
+  "inventory": "Inventory",
+  "postCreator": "Post Creator",
+  "governmentSchemes": "Government Schemes",
+  "todo": "Todo",
+  "artisanConnect": "Artisan Connect"
+},
+
   
   "inventory": {
     "loading": "Loading...",

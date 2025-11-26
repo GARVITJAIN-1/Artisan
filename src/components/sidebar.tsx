@@ -11,6 +11,7 @@ import {
   Flag,
   CheckCircle,
   Users,
+  Calendar,
 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 
@@ -20,7 +21,16 @@ export function Sidebar() {
 
   // Features using translation keys
   const features = [
-    { key: "sidebar.marketInsights", path: "/artisan-assist", icon: LineChart },
+    {
+      key: "sidebar.sourcingPricing",
+      path: "/artisan-assist/sourcing-pricing",
+      icon: LineChart,
+    },
+    {
+      key: "sidebar.events",
+      path: "/artisan-assist/events",
+      icon: Calendar,
+    },
     { key: "sidebar.postCreator", path: "/postCreator", icon: Edit3 },
     { key: "sidebar.governmentSchemes", path: "/schemes", icon: Flag },
     {

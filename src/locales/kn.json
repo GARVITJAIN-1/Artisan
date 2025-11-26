@@ -363,15 +363,17 @@
     "error": "ದೋಷ"
   },
   "sidebar": {
-    "marketInsights": "ಮಾರುಕಟ್ಟೆ ಒಳನೋಟಗಳು",
-    "challenges": "ಸವಾಲುಗಳು",
-    "inspirationCorner": "ಪ್ರೇರಣೆ ಕಾರ್ನರ್",
-    "inventory": "ಇನ್‌ವೆಂಟರಿ",
-    "postCreator": "ಪೋಸ್ಟ್ ಕ್ರಿಯೇಟರ್",
-    "governmentSchemes": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
-    "todo": "ಟುಡೂ",
-    "artisanConnect": "ಕಾರಿಗರ ಸಂಪರ್ಕ"
-  },
+  "sourcingPricing": "ಸೋರ್ಸಿಂಗ್ ಮತ್ತು ಬೆಲೆ ನಿಗದಿ",
+  "events": "ಕಾರ್ಯಕ್ರಮಗಳು",
+  
+  "challenges": "ಸವಾಲುಗಳು",
+  "inspirationCorner": "ಪ್ರೇರಣೆ ಕಾರ್ನರ್",
+  "inventory": "ಇನ್‌ವೆಂಟರಿ",
+  "postCreator": "ಪೋಸ್ಟ್ ಕ್ರಿಯೇಟರ್",
+  "governmentSchemes": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
+  "todo": "ಟುಡೂ",
+  "artisanConnect": "ಕಾರಿಗರ ಸಂಪರ್ಕ"
+},
   
   "inventory": {
     "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",

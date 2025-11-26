@@ -354,15 +354,17 @@
         "error": "त्रुटि"
     },
     "sidebar": {
-    "marketInsights": "बाज़ार जानकारी",
-    "challenges": "चुनौतियाँ",
-    "inspirationCorner": "प्रेरणा कोना",
-    "inventory": "इन्वेंटरी",
-    "postCreator": "पोस्ट क्रिएटर",
-    "governmentSchemes": "सरकारी योजनाएँ",
-    "todo": "टूडू",
-    "artisanConnect": "आर्टिजन कनेक्ट"
-  },
+  "sourcingPricing": "सोर्सिंग और प्राइसिंग",
+  "events": "इवेंट्स",
+  
+  "challenges": "चुनौतियाँ",
+  "inspirationCorner": "प्रेरणा कोना",
+  "inventory": "इन्वेंटरी",
+  "postCreator": "पोस्ट क्रिएटर",
+  "governmentSchemes": "सरकारी योजनाएँ",
+  "todo": "टूडू",
+  "artisanConnect": "आर्टिजन कनेक्ट"
+},
   
   "inventory": {
     "loading": "लोड हो रहा है...",

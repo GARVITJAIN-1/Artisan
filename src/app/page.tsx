@@ -119,13 +119,13 @@ const Icon = ({ name }: { name: string }) => {
         strokeWidth={1.5}
         stroke="currentColor"
       >
-               {" "}
+        {" "}
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
           d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
         />
-             {" "}
+        {" "}
       </svg>
     ),
     facebook: (
@@ -287,10 +287,18 @@ const HomePage: NextPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               <FeatureCard
                 iconName="insights"
-                title={t("home.features.marketInsights.title")}
-                description={t("home.features.marketInsights.description")}
-                link="/artisan-assist"
-                linkText={t("home.features.marketInsights.link")}
+                title={t("artisanAssistPage.sourcingPricing.title")}
+                description={t("artisanAssistPage.sourcingPricing.description")}
+                link="/artisan-assist/sourcing-pricing"
+                linkText={t("artisanAssistPage.openTool")}
+              />
+
+              <FeatureCard
+                iconName="insights"
+                title={t("artisanAssistPage.events.title")}
+                description={t("artisanAssistPage.events.description")}
+                link="/artisan-assist/events"
+                linkText={t("artisanAssistPage.openTool")}
               />
               <FeatureCard
                 iconName="scheme"
@@ -336,12 +344,12 @@ const HomePage: NextPage = () => {
                 linkText={t("home.features.todolist.link")}
               />
               <FeatureCard
-  iconName="inventory"
-  title={t("home.features.inventory.title")}
-  description={t("home.features.inventory.description")}
-  link="/inventory"
-  linkText={t("home.features.inventory.link")}
-/>
+                iconName="inventory"
+                title={t("home.features.inventory.title")}
+                description={t("home.features.inventory.description")}
+                link="/inventory"
+                linkText={t("home.features.inventory.link")}
+              />
 
             </div>
           </div>
