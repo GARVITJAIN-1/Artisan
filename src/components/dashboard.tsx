@@ -265,20 +265,6 @@ export default function Dashboard() {
       <AadhaarOcrCard artisanId={profile?.uid ?? user?.uid ?? ""} />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        
-
-        <div className="space-y-8">
-          <ReminderCard
-            title={t("eKycReminder")}
-            description={t("eKycReminderDesc")}
-          />
-          <ReminderCard
-            title={t("requiredDocs")}
-            description={t("requiredDocsDesc")}
-            documents={selectedScheme.requiredDocuments}
-          />
-        </div>
-
         <div className="lg:col-span-2 space-y-8">
           <StatusChecklist items={checklist} />
 
@@ -339,6 +325,19 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        <div className="space-y-8">
+          <ReminderCard
+            title={t("requiredDocs")}
+            description={t("requiredDocsDesc")}
+            documents={selectedScheme.requiredDocuments}
+          />
+          <ReminderCard
+            title={t("eKycReminder")}
+            description={t("eKycReminderDesc")}
+          />
+          
+        </div>
       </div>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -360,7 +359,7 @@ export default function Dashboard() {
         </DialogContent>
       </Dialog>
 
-       <Dialog open={isComparisonOpen} onOpenChange={setIsComparisonOpen}>
+      <Dialog open={isComparisonOpen} onOpenChange={setIsComparisonOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white/90 backdrop-blur-lg border-stone-200/80">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl text-amber-700">
