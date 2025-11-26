@@ -390,7 +390,16 @@ export default function InventoryDashboard() {
   };
 
 
-  if (loading) return <div>{t("inventory.loading")}</div>;
+if (loading)
+  return (
+    <div className="space-y-4 animate-pulse py-4">
+      <div className="h-4 w-1/3 bg-gray-300 rounded"></div>
+      <div className="h-4 w-1/2 bg-gray-300 rounded"></div>
+      <div className="h-4 w-full bg-gray-300 rounded"></div>
+      <div className="h-4 w-2/3 bg-gray-300 rounded"></div>
+    </div>
+  );
+
 
   return (
     <Tabs defaultValue="products" className="w-full">

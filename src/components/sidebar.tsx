@@ -21,21 +21,22 @@ export function Sidebar() {
   // Features using translation keys
   const features = [
     { key: "sidebar.marketInsights", path: "/artisan-assist", icon: LineChart },
-    { key: "sidebar.challenges", path: "/artconnect/challenges", icon: Target },
+    { key: "sidebar.postCreator", path: "/postCreator", icon: Edit3 },
+    { key: "sidebar.governmentSchemes", path: "/schemes", icon: Flag },
     {
       key: "sidebar.inspirationCorner",
       path: "/inspiration-corner",
       icon: Lightbulb,
     },
-    { key: "sidebar.inventory", path: "/inventory", icon: Boxes },
-    { key: "sidebar.postCreator", path: "/postCreator", icon: Edit3 },
-    { key: "sidebar.governmentSchemes", path: "/schemes", icon: Flag },
-    { key: "sidebar.todo", path: "/todo", icon: CheckCircle },
     {
       key: "sidebar.artisanConnect",
       path: "/artconnect/stories",
       icon: Users,
     },
+    { key: "sidebar.challenges", path: "/artconnect/challenges", icon: Target },
+    { key: "sidebar.todo", path: "/todo", icon: CheckCircle },
+    { key: "sidebar.inventory", path: "/inventory", icon: Boxes },
+
   ];
 
   return (

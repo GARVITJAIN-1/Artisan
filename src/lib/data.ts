@@ -415,10 +415,10 @@ export const artisanSchemes: ArtisanScheme[] = [
     {
         id: 'mudra-yojana',
         name: 'Mudra Yojana',
-        description: 'Provides loans up to ₹10 lakh to non-corporate, non-farm small/micro-enterprises.',
+        description: 'Provides loans up to Rs.10 lakh to non-corporate, non-farm small/micro-enterprises.',
         highlight: 'Easy access to credit without collateral for small businesses.',
         benefits: [
-            { title: 'Loan Facility', description: 'Loans up to ₹10 lakh under three categories: Shishu, Kishore, and Tarun.' },
+            { title: 'Loan Facility', description: 'Loans up to Rs.10 lakh under three categories: Shishu, Kishore, and Tarun.' },
             { title: 'No Collateral', description: 'No collateral required for loans up to a certain limit.' }
         ],
         applicationStages: [
@@ -447,10 +447,10 @@ export const artisanSchemes: ArtisanScheme[] = [
     {
         id: 'stand-up-india',
         name: 'Stand-Up India',
-        description: 'Facilitates bank loans between ₹10 lakh and ₹1 crore to SC/ST and women borrowers.',
+        description: 'Facilitates bank loans between Rs.10 lakh and Rs.1 crore to SC/ST and women borrowers.',
         highlight: 'Promotes entrepreneurship among women and SC/ST communities.',
         benefits: [
-            { title: 'Significant Loan Amount', description: 'Bank loans from ₹10 lakh to ₹1 Crore for greenfield enterprises.' },
+            { title: 'Significant Loan Amount', description: 'Bank loans from Rs.10 lakh to Rs.1 Crore for greenfield enterprises.' },
             { title: 'Inclusive', description: 'Specifically for enterprises in manufacturing, services or the trading sector, setup by SC/ST/Women entrepreneurs.' }
         ],
         applicationStages: [
