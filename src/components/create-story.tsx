@@ -24,7 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { PenSquare, Sparkles, Image as ImageIcon, Upload } from "lucide-react"; // 'Upload' is already imported
+import { PenSquare, Sparkles, Image as ImageIcon, Upload, Mic } from "lucide-react"; 
 import { Textarea } from "./ui/textarea";
 import { useFirestore, useUser } from "@/firebase";
 import { collection, serverTimestamp, addDoc } from "firebase/firestore";
@@ -71,14 +71,12 @@ async function compressImage(
       canvas.height = height;
       ctx.drawImage(image, 0, 0, width, height);
 
-      // Start with high quality
       let quality = 0.9;
       let compressedDataUrl = canvas.toDataURL(
         fileType || "image/jpeg",
         quality
       );
 
-      // Reduce quality if size is too large
       while (
         compressedDataUrl.length > MAX_IMAGE_SIZE_MB * 1024 * 1024 &&
         quality > 0.1
@@ -116,7 +114,9 @@ export function CreateStory() {
   const { session } = useSession();
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const [isRecording, setIsRecording] = useState(false);
+  const recognition = useRef<any>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -135,7 +135,7 @@ export function CreateStory() {
             file.type
           );
           setUploadedImage(compressedDataUrl);
-          setGeneratedImage(null); // Clear generated image if user uploads one
+          setGeneratedImage(null); 
         }
       };
       reader.readAsDataURL(file);
@@ -160,7 +160,7 @@ export function CreateStory() {
       });
       const compressedImageUrl = await compressImage(imageUrl);
       setGeneratedImage({ url: compressedImageUrl, hint: imageHint });
-      setUploadedImage(null); // Clear uploaded image if user generates one
+      setUploadedImage(null); 
     } catch (error) {
       console.error("Failed to generate image:", error);
       toast({
@@ -234,7 +234,7 @@ export function CreateStory() {
           description: t("storiesPage.errorPublishingDesc"),
         });
       }
-      setStep("write"); // Go back to write on failure
+      setStep("write"); 
     }
   }
 
@@ -247,8 +247,41 @@ export function CreateStory() {
 
   const closeDialog = () => {
     setIsOpen(false);
-    // Delay reset to prevent UI flicker while closing
     setTimeout(resetForm, 300);
+  };
+
+  const onMicPress = () => {
+    if (isRecording) {
+      recognition.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast({
+        variant: "destructive",
+        title: "Browser not supported",
+        description: "Your browser does not support speech recognition.",
+      });
+      return;
+    }
+
+    recognition.current = new SpeechRecognition();
+    recognition.current.continuous = true;
+    recognition.current.interimResults = true;
+    recognition.current.lang = language;
+
+    recognition.current.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0])
+        .map((result) => result.transcript)
+        .join("");
+      form.setValue("content", transcript);
+    };
+
+    recognition.current.start();
+    setIsRecording(true);
   };
 
   const isSubmitting = step === "publishing";
@@ -262,7 +295,6 @@ export function CreateStory() {
       }}
     >
       <DialogTrigger asChild>
-        {/* ## Updated Trigger Button ## */}
         <Button
           disabled={!session.isLoggedIn}
           className="bg-gradient-to-r from-amber-500 to-rose-600 text-white hover:opacity-95 shadow-md hover:shadow-lg transition-all"
@@ -271,7 +303,6 @@ export function CreateStory() {
           {session.isLoggedIn ? t("storiesPage.writeStory") : t("storiesPage.loginToPost")}
         </Button>
       </DialogTrigger>
-      {/* ## Updated Dialog Content ## */}
       <DialogContent
         className="sm:max-w-2xl bg-white/90 backdrop-blur-lg border-stone-200/80"
         onInteractOutside={(e) => {
@@ -279,7 +310,6 @@ export function CreateStory() {
         }}
       >
         <DialogHeader>
-          {/* ## Updated Header Text ## */}
           <DialogTitle className="font-headline text-2xl text-amber-700">
             {t("storiesPage.shareYourStory")}
           </DialogTitle>
@@ -297,7 +327,6 @@ export function CreateStory() {
               style={{ display: step === "write" ? "grid" : "none" }}
               className="gap-4"
             >
-              {/* Title Field */}
               <FormField
                 control={form.control}
                 name="title"
@@ -305,7 +334,6 @@ export function CreateStory() {
                   <FormItem>
                     <FormLabel className="text-stone-700">{t("storiesPage.titleLabel")}</FormLabel>
                     <FormControl>
-                      {/* ## Updated Input ## */}
                       <Input
                         placeholder={t("storiesPage.titlePlaceholder")}
                         {...field}
@@ -317,7 +345,6 @@ export function CreateStory() {
                 )}
               />
 
-              {/* Content Field */}
               <FormField
                 control={form.control}
                 name="content"
@@ -325,13 +352,22 @@ export function CreateStory() {
                   <FormItem>
                     <FormLabel className="text-stone-700">{t("storiesPage.storyLabel")}</FormLabel>
                     <FormControl>
-                      {/* ## Updated Textarea ## */}
-                      <Textarea
-                        placeholder={t("storiesPage.storyPlaceholder")}
-                        {...field}
-                        rows={10}
-                        className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500"
-                      />
+                      <div className="relative">
+                        <Textarea
+                          placeholder={t("storiesPage.storyPlaceholder")}
+                          {...field}
+                          rows={10}
+                          className="bg-white/50 border-stone-300 focus:border-amber-500 focus:ring-amber-500 pr-10"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="absolute top-2 right-2"
+                          onClick={onMicPress}
+                        >
+                          <Mic className={isRecording ? "text-red-500" : ""} />
+                        </Button>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -345,7 +381,6 @@ export function CreateStory() {
                 accept="image/*"
               />
               {(uploadedImage || generatedImage) && (
-                // ## Updated Image Preview Border ##
                 <div className="rounded-md border border-stone-300/80">
                   <Image
                     src={uploadedImage || generatedImage!.url}
@@ -358,11 +393,9 @@ export function CreateStory() {
               )}
             </div>
 
-            {/* ## Updated Footer Buttons ## */}
             <DialogFooter className="sticky bottom-0 bg-white/90 backdrop-blur-lg pt-4 -mx-1 -mb-1 pb-1">
               {step === "write" && (
                 <>
-                  {/* ## NEW Upload Button ## */}
                   <Button
                     type="button"
                     variant="outline"
@@ -374,7 +407,6 @@ export function CreateStory() {
                     {t("storiesPage.uploadImage")}
                   </Button>
 
-                  {/* ## Updated Outline Button ## */}
                   <Button
                     type="button"
                     variant="outline"
@@ -385,7 +417,6 @@ export function CreateStory() {
                     <ImageIcon className="mr-2" />
                     {isGeneratingImage ? t("storiesPage.generatingImage") : t("storiesPage.generateImage")}
                   </Button>
-                  {/* ## Updated Ghost Button ## */}
                   <Button
                     type="button"
                     variant="ghost"
@@ -394,7 +425,6 @@ export function CreateStory() {
                   >
                     {t("cancel")}
                   </Button>
-                  {/* ## Updated CTA Button ## */}
                   <Button
                     type="submit"
                     disabled={isSubmitting || isGeneratingImage}

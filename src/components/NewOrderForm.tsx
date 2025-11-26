@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Sparkles, Trash2, Loader2 } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import {
   Form,
   FormControl,
@@ -20,7 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { getAiTaskSuggestions } from '@/lib/actions';
+import VoiceInput from '@/components/VoiceInput';
 
 const orderItemSchema = z.object({
   description: z.string().min(3, 'Item description must be at least 3 characters.'),
@@ -35,7 +35,7 @@ const formSchema = z.object({
 
 type OrderFormValues = z.infer<typeof formSchema>;
 
-const initialState: FormState = { message: '', type: 'idle' };
+const initialState: FormState = { message: '', type: 'initial' };
 
 interface NewOrderFormProps {
   onOrderCreated: (order: Order, todos: Todo[]) => void;
@@ -58,7 +58,6 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
   
   const [state, formAction, isPending] = useActionState(createOrder, initialState);
   const { toast } = useToast();
-  const [isSuggesting, setIsSuggesting] = useState(false);
   
   const submissionIdRef = useRef<string | null>(null);
 
@@ -85,32 +84,12 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
     }
   }, [state, onOrderCreated, form, toast]);
 
-
-  const handleGetSuggestions = async () => {
-    const clientName = form.getValues('clientName');
-    const firstItem = form.getValues('items.0.description');
-    if (!clientName || !firstItem) {
-        toast({
-            variant: 'destructive',
-            title: 'Cannot get suggestions',
-            description: 'Please provide a client name and at least one item description.'
-        });
-        return;
-    }
-    
-    setIsSuggesting(true);
-    const suggestions = await getAiTaskSuggestions(clientName, firstItem);
-    if(suggestions.length > 0) {
-        // Replace current items with suggestions
-        remove();
-        suggestions.forEach(suggestion => append({ description: suggestion, quantity: 1 }));
-    } else {
-        toast({
-            title: 'No suggestions found',
-            description: 'Could not generate AI suggestions at this time.'
-        });
-    }
-    setIsSuggesting(false);
+  const processForm = (data: OrderFormValues) => {
+    const formData = new FormData();
+    formData.append('clientName', data.clientName);
+    formData.append('deadline', data.deadline);
+    formData.append('items', JSON.stringify(data.items));
+    formAction(formData);
   }
 
   return (
@@ -122,8 +101,7 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
       <CardContent>
         <Form {...form}>
           <form
-            // @ts-ignore
-            action={formAction}
+            onSubmit={form.handleSubmit(processForm)}
             className="space-y-6"
           >
             <div className="space-y-4">
@@ -134,7 +112,10 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
                   <FormItem>
                     <FormLabel>Client Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Jane Doe" {...field} />
+                      <div className="flex items-center gap-2">
+                        <Input placeholder="e.g., Jane Doe" {...field} />
+                        <VoiceInput onTranscription={(text) => form.setValue('clientName', text)} />
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -158,14 +139,6 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <Label>Order Items</Label>
-                <Button type="button" variant="ghost" size="sm" onClick={handleGetSuggestions} disabled={isSuggesting}>
-                    {isSuggesting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                        <Sparkles className="mr-2 h-4 w-4 text-accent" />
-                    )}
-                    AI Suggest
-                </Button>
               </div>
               {fields.map((field, index) => (
                 <div key={field.id} className="flex items-start gap-2">
@@ -175,7 +148,10 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
                     render={({ field }) => (
                       <FormItem className="flex-grow">
                         <FormControl>
-                          <Input placeholder={`Item ${index + 1} description`} {...field} />
+                          <div className="flex items-center gap-2">
+                           <Input placeholder={`Item ${index + 1} description`} {...field} />
+                           <VoiceInput onTranscription={(text) => form.setValue(`items.${index}.description`, text)} />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -187,7 +163,7 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Input type="number" className="w-20" {...field} />
+                          <Input type="number" placeholder="Qty" className="w-20" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -208,7 +184,6 @@ export default function NewOrderForm({ onOrderCreated }: NewOrderFormProps) {
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Item
               </Button>
             </div>
-            <input type="hidden" {...form.register('items')} value={JSON.stringify(form.watch('items'))} />
             <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isPending}>
               {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Order

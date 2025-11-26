@@ -291,12 +291,14 @@ const TodoSchema = z.object({
   description: z.string().min(3, 'Task description must be at least 3 characters long.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
   deadline: z.string().refine(val => !isNaN(Date.parse(val)), 'Invalid date'),
+  subtasks: z.array(z.string()).optional(),
 });
 
 export async function createMultipleTodosAction(prevState: any, formData: FormData): Promise<any> {
   const submissionId = generateUniqueId('sub');
   const descriptions = formData.getAll('descriptions[]') as string[];
   const deadline = formData.get('deadline') as string;
+  const parentId = formData.get('parentId') as string | null;
 
   if (!descriptions || descriptions.length === 0) {
     return {
@@ -322,6 +324,7 @@ export async function createMultipleTodosAction(prevState: any, formData: FormDa
     createdAt: new Date().toISOString(),
     orderId: null,
     deadline,
+    parentId: parentId,
   }));
 
   return {
@@ -338,6 +341,8 @@ export async function createTodoAction(prevState: TaskFormState, formData: FormD
     description: formData.get('description'),
     quantity: formData.get('quantity'),
     deadline: formData.get('deadline'),
+    subtasks: formData.getAll('subtasks[]'),
+
   });
 
   if (!validatedFields.success) {
@@ -349,9 +354,10 @@ export async function createTodoAction(prevState: TaskFormState, formData: FormD
     };
   }
 
-  const { description, quantity, deadline } = validatedFields.data;
+  const { description, quantity, deadline, subtasks } = validatedFields.data;
 
-  const newTodo: Todo = {
+
+  const mainTask: Todo = {
     id: generateUniqueId('todo'),
     description,
     quantity,
@@ -359,13 +365,26 @@ export async function createTodoAction(prevState: TaskFormState, formData: FormD
     createdAt: new Date().toISOString(),
     orderId: null,
     deadline,
+    parentId: null,
   };
+
+  const subtaskList: Todo[] = (subtasks || []).map(subtask => ({
+    id: generateUniqueId('todo'),
+    description: subtask,
+    quantity: 1,
+    status: 'incomplete',
+    createdAt: new Date().toISOString(),
+    orderId: null,
+    deadline,
+    parentId: mainTask.id,
+  }));
 
   return {
     type: 'success',
     message: `Task "${description}" created.`,
     submissionId,
-    data: newTodo
+    data: [mainTask, ...subtaskList]
+
   };
 }
 
@@ -399,6 +418,17 @@ export async function createOrder(prevState: FormState, formData: FormData): Pro
     createdAt: new Date().toISOString(),
   };
 
+  const mainTask: Todo = {
+    id: generateUniqueId('todo'),
+    orderId: newOrderId,
+    description: `Order for ${clientName}`,
+    quantity: 1,
+    status: 'incomplete',
+    createdAt: new Date().toISOString(),
+    deadline,
+    parentId: null,
+  };
+
   const newTodos: Todo[] = items.map(item => ({
     id: generateUniqueId('todo'),
     orderId: newOrderId,
@@ -407,12 +437,13 @@ export async function createOrder(prevState: FormState, formData: FormData): Pro
     status: 'incomplete',
     createdAt: new Date().toISOString(),
     deadline,
+    parentId: mainTask.id,
   }));
 
   return {
     type: 'success',
     message: `Order for ${clientName} created.`,
-    data: { order: newOrder, todos: newTodos },
+    data: { order: newOrder, todos: [mainTask, ...newTodos] },
     submissionId,
   };
 }
@@ -431,6 +462,7 @@ export async function getAiTaskSuggestions(customerName: string, orderDetails: s
         return [];
     }
 }
+
 
 // interface TaskSummaryInput {
 //   taskDescription: string;

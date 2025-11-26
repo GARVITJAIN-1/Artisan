@@ -10,6 +10,7 @@ export type Todo = {
   status: TodoStatus;
   createdAt: FieldValue | string; // string when received from server
   deadline?: string;
+  parentId?: string | null;
 };
 
 export type Order = {

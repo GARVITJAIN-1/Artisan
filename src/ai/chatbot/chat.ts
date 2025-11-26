@@ -84,10 +84,12 @@ Here is the structure of the site with detailed explanations of each section:
   - **Tutorial:** [Watch the tutorial for Post Creator](https://drive.google.com/drive/folders/18MI0NpPysN9_T8nNnHNxv0tHkfQOXjsQ)
 
 - **To-Do List (/to-do):** A To Do list tool which basically stores and give reminders to the artisans about orders or daily tasks, with features like AI Suggestion and AI Summarizer.
-  - **Tutorial:** [Watch the tutorial for To Do List](https://drive.google.com/file/d/10aPmRsVhmM1k6EpNAO8CeHB3f8SbynRc/view?usp=drive_link)
+  - **Tutorial:** [Watch the tutorial for To Do List](https://drive.google.com/file/d/1MIY4ZXuphT7yHyJMyEQ5G3_KtCnqR6MI/view?usp=sharing)
+
+- **Inventory Management (/inventory):** Tracks inventory of raw materials & products, allows updating stock quantities, and calculates spending, revenue, and profit/loss. Supports business bookkeeping and financial clarity.
+  - **Tutorial:** [Watch the tutorial for Inventory Management](https://drive.google.com/file/d/1U0cdJfuVllBjuI-7m4vCwvANHRUrklgf/view?usp=sharing)
 
 When a user asks for a tutorial, you must provide the link from the "Tutorial" section of the relevant feature. Always format links using Markdown syntax, like this: \`[Link Text](URL)\`.
-
 Respond to the user input based on the conversation history and the detailed site structure provided above. Be helpful and guide the user to the relevant sections of the site.
 
 Conversation History:
