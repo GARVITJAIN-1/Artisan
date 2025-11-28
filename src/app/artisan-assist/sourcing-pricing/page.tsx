@@ -50,14 +50,36 @@ const DEFAULT_LOGO_PATH = "/mnt/data/c918caa3-e790-4f7c-b362-649d54f23baf.png";
 // -----------------------------------------
 const DEMO_PLACES: Place[] = [
   {
-    name: "Shiv Art Gallery & Art Material Shop",
+    name: "Good Earth",
     address:
-      "Kedla Palace, Shop No.1, Near Hanuman Mandir, Kalwar Road, Jhotwara, Jaipur, Rajasthan 302012",
+      "C-88, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
   },
   {
-    name: "The Art Store Jaipur",
+    name: "Anokhi Cafe & Store",
     address:
-      "Shop no. 23, Ground Floor, Amrit Kalash Market, Chitrakoot, Vaishali Nagar, Jaipur, Rajasthan 302021",
+      "C-11, 2nd Floor, KK Square, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Fabindia",
+    address: "8, Sardar Patel Rd, Civil Lines, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Hot Pink",
+    address:
+      "170, Civil Lines, Behind Rajmahal Palace, Jaipur, Rajasthan 302006",
+  },
+  {
+    name: "Neerja International Inc.",
+    address:
+      "B-2, Prithviraj Rd, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Rajasthan Handicrafts Emporium",
+    address: "C-2, Ashok Marg, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001",
+  },
+  {
+    name: "Kripal Kumbh",
+    address: "P-1, Bhawani Singh Rd, Rambagh, Jaipur, Rajasthan 302015",
   },
 ];
 
@@ -72,7 +94,7 @@ export default function SourcingPricingPage() {
   const [isSuggestingPrice, startSuggestingPrice] = useTransition();
   const [isFetchingPrices, startFetchingPrices] = useTransition();
 
-  const [sourcingMode, setSourcingMode] = useState<"sell" | "buy">("buy");
+  const [sourcingMode, setSourcingMode] = useState<"sell" | "buy">("sell");
   const [city, setCity] = useState<string>("Jaipur");
   const [productToSell, setProductToSell] =
     useState<string>(defaultProductToSell);
